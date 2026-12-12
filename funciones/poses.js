@@ -346,6 +346,20 @@ Mascota.agregarFuncion({
     M.en("agenda:hecha", () => mostrarPose("salto", 3200));
     M.en("agenda:nueva", () => mostrarPose("moto", 2800));
     M.en("pose:mostrar", (dato) => dato && mostrarPose(dato.id, dato.ms));
+    M.en("pose:aleatoria", () => {
+      const disponibles = reglas.POSES.map((p) => p.id).filter((id) => Boolean(extras[id]));
+      const elegida = reglas.poseAleatoria(disponibles, ultimaPose);
+      if (elegida) {
+        M.despertar({ silencioso: true });
+        mostrarPose(elegida, 4200);
+      }
+    });
+    let musicaAntes = false;
+    M.en("musica:estado", (dato) => {
+      const sonando = Boolean(dato && dato.sonando);
+      if (sonando && !musicaAntes) mostrarPose("playa", 4500);
+      musicaAntes = sonando;
+    });
 
     M.en("dice", (texto) => {
       if (M.elemento.classList.contains("esta-concentrada")) return;
@@ -381,9 +395,10 @@ Mascota.agregarFuncion({
       const espera = Math.round((120 + Math.random() * 120) * 1000);
       temporizadorOcio = setTimeout(() => {
         const disponibles = reglas.POSES.map((p) => p.id).filter((id) => Boolean(extras[id]));
+        const visible = !document.hidden || document.body.classList.contains("mascota-flotando");
         if (
           disponibles.length &&
-          !document.hidden &&
+          visible &&
           !M.estaDormida() &&
           !M.elemento.classList.contains("esta-concentrada") &&
           !M.elemento.classList.contains("tiene-pose-extra")
