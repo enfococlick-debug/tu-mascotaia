@@ -14,7 +14,7 @@ Mascota.agregarFuncion({
   reglas: {
     PRIORIDADES: ["normal", "urgente", "idea"],
 
-    crearTarea({ texto, prioridad = "normal", id } = {}, ahora = Date.now()) {
+    crearTarea({ texto, prioridad = "normal", top3 = false, id } = {}, ahora = Date.now()) {
       const limpio = String(texto || "").trim().slice(0, 140);
       if (!limpio) return null;
       const prio = this.PRIORIDADES.includes(prioridad) ? prioridad : "normal";
@@ -25,6 +25,7 @@ Mascota.agregarFuncion({
         id: id || `t-${ahora}-${Math.random().toString(36).slice(2, 6)}`,
         texto: limpio,
         prioridad: prio,
+        top3: Boolean(top3),
         hecha: false,
         fecha,
         creadaMs: ahora,
@@ -36,11 +37,28 @@ Mascota.agregarFuncion({
       return tareas.map((t) => (t && t.id === id ? { ...t, hecha: !t.hecha } : t));
     },
 
+    alternarTop3(tareas, id, maximo = 3) {
+      if (!Array.isArray(tareas)) return { tareas: [], llena: false };
+      const objetivo = tareas.find((t) => t && t.id === id);
+      if (!objetivo) return { tareas: tareas.slice(), llena: false };
+      if (!objetivo.top3) {
+        const actuales = tareas.filter((t) => t && t.top3 && !t.hecha).length;
+        if (actuales >= maximo) return { tareas: tareas.slice(), llena: true };
+      }
+      return {
+        tareas: tareas.map((t) => (t && t.id === id ? { ...t, top3: !t.top3 } : t)),
+        llena: false,
+      };
+    },
+
     filtrarTareas(tareas, filtro = "todas") {
       if (!Array.isArray(tareas)) return [];
-      if (filtro === "pendientes") return tareas.filter((t) => t && !t.hecha);
-      if (filtro === "hechas") return tareas.filter((t) => t && t.hecha);
-      return tareas.slice();
+      let base = tareas.slice();
+      if (filtro === "top3") base = base.filter((t) => t && t.top3);
+      else if (filtro === "pendientes") base = base.filter((t) => t && !t.hecha);
+      else if (filtro === "hechas") base = base.filter((t) => t && t.hecha);
+      // Las tareas Top 3 siempre aparecen primero para mantener el enfoque.
+      return base.sort((a, b) => Number(Boolean(b && b.top3)) - Number(Boolean(a && a.top3)));
     },
 
     resumenProgreso(tareas) {
@@ -93,6 +111,9 @@ Mascota.agregarFuncion({
       .checklist .lista li.hecha { opacity: .6; background: var(--fondo); }
       .checklist .lista li.hecha .texto-tarea { text-decoration: line-through; }
       .checklist .lista li.urgente:not(.hecha) { border-color: var(--alerta); }
+      .checklist .lista li.es-top3:not(.hecha) { border-color: var(--acento); box-shadow: inset 3px 0 0 var(--acento); }
+      .checklist .lista .estrella { padding: .18em .45em; font-size: .85rem; flex: 0 0 auto; opacity: .55; }
+      .checklist .lista .estrella.activa { opacity: 1; border-color: var(--acento); }
       .checklist .lista label {
         flex: 1; display: flex; align-items: center; gap: .45rem; cursor: pointer; min-width: 0;
       }
@@ -135,7 +156,12 @@ Mascota.agregarFuncion({
     // ── Filtros ─────────────────────────────────────────────────────────────
     const filaFiltros = crear("div", { className: "fila filtros" });
     const botonesFiltro = {};
-    for (const [id, etiqueta] of [["todas", "Todas"], ["pendientes", "Pendientes"], ["hechas", "Hechas"]]) {
+    for (const [id, etiqueta] of [
+      ["todas", "Todas"],
+      ["top3", "⭐ Top 3"],
+      ["pendientes", "Pendientes"],
+      ["hechas", "Hechas"],
+    ]) {
       const b = crear("button", { type: "button", textContent: etiqueta });
       b.addEventListener("click", () => {
         filtro = id;
@@ -191,7 +217,7 @@ Mascota.agregarFuncion({
       }
 
       for (const tarea of visibles) {
-        const li = crear("li", { className: `${tarea.hecha ? "hecha" : ""} ${tarea.prioridad}` });
+        const li = crear("li", { className: `${tarea.hecha ? "hecha" : ""} ${tarea.prioridad} ${tarea.top3 ? "es-top3" : ""}` });
         const label = crear("label");
         const check = crear("input", { type: "checkbox", checked: Boolean(tarea.hecha) });
         const prefijo = tarea.prioridad === "urgente" ? "🔥 " : tarea.prioridad === "idea" ? "💡 " : "";
@@ -215,13 +241,29 @@ Mascota.agregarFuncion({
           }
         });
 
+        const btnTop = crear("button", {
+          type: "button",
+          className: `estrella ${tarea.top3 ? "activa" : ""}`,
+          textContent: tarea.top3 ? "⭐" : "☆",
+          title: "Destacar en el Top 3 del día",
+        });
+        btnTop.addEventListener("click", () => {
+          const res = reglas.alternarTop3(tareas, tarea.id, 3);
+          if (res.llena) {
+            M.decir("⭐ Ya tienes tus 3 prioridades del día. Completa o quita una para no saturarte.", { ms: 5500 });
+            return;
+          }
+          tareas = res.tareas;
+          guardar();
+        });
+
         const btnQuitar = crear("button", { type: "button", className: "quitar", textContent: "✕", title: "Eliminar tarea" });
         btnQuitar.addEventListener("click", () => {
           tareas = tareas.filter((t) => t.id !== tarea.id);
           guardar();
         });
 
-        li.append(label, btnQuitar);
+        li.append(label, btnTop, btnQuitar);
         lista.append(li);
       }
     }
@@ -242,6 +284,28 @@ Mascota.agregarFuncion({
       tareas = reglas.limpiarHechas(tareas);
       guardar();
       M.decir("🧹 ¡Checklist limpio! Listo para seguir avanzando.");
+    });
+
+    // Eventos desde el Ritual del día (mindfulness.js)
+    M.en("checklist:agregar", (dato) => {
+      const nueva = reglas.crearTarea(dato || {});
+      if (!nueva) return;
+      tareas = [nueva, ...tareas];
+      guardar();
+    });
+
+    M.en("checklist:agregarTop3", (dato) => {
+      const actuales = tareas.filter((t) => t && t.top3 && !t.hecha).length;
+      if (actuales >= 3) {
+        M.decir("⭐ Ya tienes tus 3 prioridades del día. Completa o quita una primero para cuidarte.", { ms: 5500 });
+        return;
+      }
+      const nueva = reglas.crearTarea({ ...(dato || {}), top3: true });
+      if (!nueva) return;
+      tareas = [nueva, ...tareas];
+      guardar();
+      M.sonar("toque");
+      M.decir(`⭐ Prioridad Top 3 añadida: "${nueva.texto}"`, { ms: 4000 });
     });
 
     pintar();

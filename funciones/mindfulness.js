@@ -1,0 +1,528 @@
+/*
+ * Mindfulness y bienestar (🌊 Calma):
+ *
+ * - Recordatorios periódicos de salud mental, presencia ("aquí y ahora") y
+ *   gratitud, configurables (sin interrumpir durante el Pomodoro ni el sueño).
+ * - Respiración guiada de 1 minuto al ritmo de las olas (4s inhala · 4s sostén · 6s exhala).
+ * - Diario de gratitud guardado por fecha + botón para releer gratitudes pasadas.
+ * - Check-in emocional diario + Ritual de inicio y cierre del día conectado con
+ *   el Top 3 del Checklist.
+ */
+Mascota.agregarFuncion({
+  nombre: "mindfulness",
+
+  reglas: {
+    FRECUENCIAS_MIN: [0, 20, 30, 45, 60],
+
+    ESTADOS_ANIMO: [
+      { id: "calma", icono: "😌", etiqueta: "En calma", consejo: "Aprovecha esta serenidad para avanzar en tu prioridad #1 sin apuro." },
+      { id: "enfocado", icono: "⚡", etiqueta: "Enfocado", consejo: "¡Buena ola! Elige una tarea de tu Top 3 y arranca un Pomodoro." },
+      { id: "saturado", icono: "😵‍💫", etiqueta: "Saturado", consejo: "Frena 1 minuto para respirar conmigo y quédate sólo con 1 tarea pequeña hoy." },
+      { id: "cansado", icono: "😔", etiqueta: "Cansado", consejo: "Sé amable contigo hoy: haz lo mínimo esencial, toma agua y date pausas reales." },
+      { id: "motivado", icono: "🥳", etiqueta: "Motivado", consejo: "¡Esa energía vale oro! Canalízala en lo más importante antes de dispersarte." },
+    ],
+
+    FRASES: {
+      presencia: [
+        "🌊 Aquí y ahora: baja los hombros, suelta la mandíbula y respira hondo.",
+        "Siente tus pies apoyados en el piso. Este instante está a salvo.",
+        "Deja el piloto automático por 10 segundos: escucha los sonidos a tu alrededor.",
+        "Respira lento como las olas del mar: inhala calma, exhala prisa.",
+        "Tus ojos merecen un descanso: mira algo lejos por 20 segundos y parpadea.",
+      ],
+      saludMental: [
+        "Avanzar despacio sigue siendo avanzar. No tienes que resolver toda la semana hoy.",
+        "Descansar no es perder el tiempo: es recargar energía para pensar con claridad.",
+        "Si la cabeza va a mil, elige un solo paso pequeño. Lo demás puede esperar.",
+        "Tu valor no depende de cuántas tareas taches hoy. Cuídate primero.",
+        "Está bien pedir ayuda o decir que hoy necesitas ir más suave.",
+      ],
+      gratitud: [
+        "🙏 Pausa de gratitud: piensa en una cosa pequeña que hoy te haya hecho bien.",
+        "¿A quién o por qué podrías agradecer hoy? Anótalo en tu diario de gratitud.",
+        "Agradecer entrena la mente para ver lo bueno incluso en días movidos.",
+        "Mira algo bueno que ya lograste esta semana y date las gracias por tu esfuerzo.",
+      ],
+    },
+
+    FASES_RESPIRACION: [
+      { nombre: "Inhala profundo", segundos: 4, clase: "inhala" },
+      { nombre: "Sostén con calma", segundos: 4, clase: "sosten" },
+      { nombre: "Exhala despacio", segundos: 6, clase: "exhala" },
+    ],
+
+    fechaISO(ms = Date.now()) {
+      const d = new Date(ms);
+      const p = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    },
+
+    estadoPorId(id) {
+      return this.ESTADOS_ANIMO.find((e) => e.id === id) || null;
+    },
+
+    todasLasFrases() {
+      return [
+        ...this.FRASES.presencia.map((texto) => ({ categoria: "presencia", texto })),
+        ...this.FRASES.saludMental.map((texto) => ({ categoria: "saludMental", texto })),
+        ...this.FRASES.gratitud.map((texto) => ({ categoria: "gratitud", texto })),
+      ];
+    },
+
+    elegirFrase(categoria = "todas", ultima = null, azar = Math.random) {
+      const lista = categoria === "todas" || !this.FRASES[categoria]
+        ? this.todasLasFrases()
+        : this.FRASES[categoria].map((texto) => ({ categoria, texto }));
+      if (!lista.length) return null;
+      const opciones = lista.filter((item) => item.texto !== ultima);
+      const fuente = opciones.length ? opciones : lista;
+      return fuente[Math.floor(azar() * fuente.length) % fuente.length];
+    },
+
+    crearGratitud(texto, ahora = Date.now()) {
+      const limpio = String(texto || "").trim().slice(0, 200);
+      if (!limpio) return null;
+      return {
+        id: `g-${ahora}-${Math.random().toString(36).slice(2, 6)}`,
+        texto: limpio,
+        fecha: this.fechaISO(ahora),
+        creadaMs: ahora,
+      };
+    },
+
+    gratitudesDeHoy(lista, ahora = Date.now()) {
+      const hoy = this.fechaISO(ahora);
+      return (Array.isArray(lista) ? lista : []).filter((g) => g && g.fecha === hoy);
+    },
+
+    gratitudAleatoria(lista, azar = Math.random) {
+      const validas = (Array.isArray(lista) ? lista : []).filter((g) => g && typeof g.texto === "string" && g.texto.trim());
+      if (!validas.length) return null;
+      return validas[Math.floor(azar() * validas.length) % validas.length];
+    },
+
+    faseRespiracionEn(segundosTranscurridos) {
+      const s = Math.max(0, Math.floor(Number(segundosTranscurridos) || 0));
+      const ciclo = this.FASES_RESPIRACION.reduce((acc, f) => acc + f.segundos, 0); // 14s
+      let resto = s % ciclo;
+      for (const fase of this.FASES_RESPIRACION) {
+        if (resto < fase.segundos) {
+          return {
+            nombre: fase.nombre,
+            clase: fase.clase,
+            restante: fase.segundos - resto,
+          };
+        }
+        resto -= fase.segundos;
+      }
+      return { nombre: "Inhala profundo", clase: "inhala", restante: 4 };
+    },
+  },
+
+  iniciar(M, reglas) {
+    let frecuenciaMin = Number(M.leer("mindfulness-frecuencia", 30));
+    if (!reglas.FRECUENCIAS_MIN.includes(frecuenciaMin)) frecuenciaMin = 30;
+    let gratitudes = Array.isArray(M.leer("mindfulness-gratitudes", [])) ? M.leer("mindfulness-gratitudes", []) : [];
+    let rituales = M.leer("mindfulness-rituales", {}) || {};
+    let pestana = "presencia";
+    let ultimaFrase = null;
+    let temporizadorRecordatorio = null;
+    let intervaloResp = null;
+    let segundosResp = 0;
+    const DURACION_RESP_S = 56; // 4 ciclos completos de 14s
+
+    const estilo = document.createElement("style");
+    estilo.textContent = `
+      .calma .nota { font-size: .84rem; color: var(--tinta-suave); margin: .35rem 0; }
+      .calma .fila { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .45rem; align-items: center; }
+      .calma .tabs { display: flex; gap: .35rem; margin-bottom: .5rem; }
+      .calma .tabs button { flex: 1; font-size: .84rem; padding: .35em .5em; }
+      .calma .tabs button.activo { background: var(--acento); color: #ffffff; border-color: var(--acento); }
+      .calma .tarjeta {
+        border: 2px solid var(--borde); border-radius: 14px; padding: .6rem .75rem;
+        margin-top: .5rem; background: var(--fondo);
+      }
+      .calma input[type="text"], .calma select {
+        flex: 1; min-width: 0; font: inherit; padding: .4em .7em; border-radius: 12px;
+        border: 2px solid var(--borde); background: var(--superficie); color: var(--tinta);
+      }
+      .calma .resp-zona {
+        display: flex; flex-direction: column; align-items: center; gap: .45rem; padding: .5rem 0;
+      }
+      .calma .ola-circulo {
+        width: 86px; height: 86px; border-radius: 50%; border: 3px solid var(--acento);
+        background: rgba(47, 125, 91, 0.18); display: grid; place-items: center;
+        font-weight: 800; font-size: 1.25rem; transition: transform 1s ease-in-out, background .5s;
+      }
+      .calma .ola-circulo.inhala { transform: scale(1.24); background: rgba(59, 130, 246, 0.25); }
+      .calma .ola-circulo.sosten { transform: scale(1.24); background: rgba(47, 125, 91, 0.28); }
+      .calma .ola-circulo.exhala { transform: scale(0.86); background: rgba(47, 125, 91, 0.12); }
+      .calma .animo-grid { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
+      .calma .animo-grid button { font-size: .83rem; padding: .3em .6em; }
+      .calma .animo-grid button.activo { background: var(--acento); color: #ffffff; border-color: var(--acento); }
+      .calma .lista {
+        list-style: none; padding: 0; margin: .45rem 0 0; max-height: 180px; overflow: auto;
+        display: flex; flex-direction: column; gap: .32rem;
+      }
+      .calma .lista li {
+        display: flex; align-items: center; justify-content: space-between; gap: .4rem;
+        padding: .35rem .55rem; border: 1px solid var(--borde); border-radius: 10px; font-size: .86rem;
+        background: var(--superficie);
+      }
+      .calma .lista li span { overflow-wrap: anywhere; }
+      .calma .lista li button { padding: .18em .5em; font-size: .78rem; flex: 0 0 auto; }
+      .calma .bloque-ritual { border-top: 1px solid var(--borde); margin-top: .6rem; padding-top: .55rem; }
+      .calma h3 { margin: 0 0 .3rem; font-size: .95rem; }
+    `;
+    document.head.append(estilo);
+
+    const crear = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+    const panel = M.panel("Calma y Mindfulness");
+    panel.cuerpo.classList.add("calma");
+
+    // ── Navegación por pestañas ─────────────────────────────────────────────
+    const barraTabs = crear("div", { className: "tabs" });
+    const vistas = {};
+    const btnsTab = {};
+    for (const [id, etiqueta] of [
+      ["presencia", "🌊 Presencia"],
+      ["gratitud", "🙏 Gratitud"],
+      ["ritual", "🌅 Ritual del día"],
+    ]) {
+      const b = crear("button", { type: "button", textContent: etiqueta });
+      b.addEventListener("click", () => {
+        pestana = id;
+        actualizarTabs();
+        if (id === "ritual") pintarRitual();
+      });
+      btnsTab[id] = b;
+      barraTabs.append(b);
+      vistas[id] = crear("div");
+    }
+
+    // ── Pestaña 1: Presencia, respiración y frases periódicas ───────────────
+    const tarjResp = crear("div", { className: "tarjeta" });
+    tarjResp.append(crear("h3", { textContent: "🌬️ Respiración con olas (1 min)" }));
+    const zonaResp = crear("div", { className: "resp-zona" });
+    const circuloResp = crear("div", { className: "ola-circulo", textContent: "🌊" });
+    const textoFase = crear("strong", { textContent: "Inhala 4s · Sostén 4s · Exhala 6s" });
+    const btnResp = crear("button", { type: "button", textContent: "▶️ Empezar respiración" });
+    zonaResp.append(circuloResp, textoFase, btnResp);
+    tarjResp.append(zonaResp);
+
+    const tarjFrases = crear("div", { className: "tarjeta" });
+    tarjFrases.append(crear("h3", { textContent: "💬 Recordatorios de aquí y ahora" }));
+    const filaFrec = crear("div", { className: "fila" });
+    const selectFrec = crear("select");
+    selectFrec.setAttribute("aria-label", "Frecuencia de recordatorios de mindfulness");
+    for (const [val, txt] of [
+      ["20", "Cada 20 minutos"],
+      ["30", "Cada 30 minutos"],
+      ["45", "Cada 45 minutos"],
+      ["60", "Cada 60 minutos"],
+      ["0", "Pausados (sólo a mano)"],
+    ]) {
+      selectFrec.append(new Option(txt, val));
+    }
+    selectFrec.value = String(frecuenciaMin);
+    const btnFraseAhora = crear("button", { type: "button", textContent: "✨ Frase ahora" });
+    filaFrec.append(selectFrec, btnFraseAhora);
+    const notaFrases = crear("p", {
+      className: "nota",
+      textContent: "Sharkie respeta tu Pomodoro y tu descanso: sólo te recuerda volver al presente cuando estás disponible.",
+    });
+    tarjFrases.append(filaFrec, notaFrases);
+    vistas.presencia.append(tarjResp, tarjFrases);
+
+    // ── Pestaña 2: Diario de gratitud ───────────────────────────────────────
+    const formGrat = crear("form", { className: "fila" });
+    const inputGrat = crear("input", {
+      type: "text",
+      placeholder: "Hoy agradezco por…",
+      maxLength: 200,
+      required: true,
+    });
+    inputGrat.setAttribute("aria-label", "Agradecimiento de hoy");
+    formGrat.append(inputGrat, crear("button", { type: "submit", textContent: "🙏 Guardar" }));
+    const filaAccGrat = crear("div", { className: "fila" });
+    const btnRecordarGrat = crear("button", { type: "button", textContent: "✨ Leer una gratitud pasada" });
+    filaAccGrat.append(btnRecordarGrat);
+    const notaGrat = crear("p", { className: "nota" });
+    const listaGrat = crear("ul", { className: "lista" });
+    vistas.gratitud.append(formGrat, filaAccGrat, notaGrat, listaGrat);
+
+    // ── Pestaña 3: Ritual de inicio y cierre del día ────────────────────────
+    const secInicio = crear("section");
+    secInicio.append(crear("h3", { textContent: "🌅 Inicio del día · ¿Cómo te sientes hoy?" }));
+    const gridAnimo = crear("div", { className: "animo-grid" });
+    const consejoAnimo = crear("p", { className: "nota" });
+    const formIntencion = crear("form", { className: "fila" });
+    const inputIntencion = crear("input", {
+      type: "text",
+      placeholder: "Tu intención hoy (ej.: avanzar sin prisa)…",
+      maxLength: 140,
+    });
+    inputIntencion.setAttribute("aria-label", "Intención del día");
+    formIntencion.append(inputIntencion, crear("button", { type: "submit", textContent: "Guardar" }));
+
+    const secTop3 = crear("div", { className: "bloque-ritual" });
+    secTop3.append(crear("h3", { textContent: "⭐ Tus Top 3 prioridades de hoy" }));
+    const listaTop3 = crear("ul", { className: "lista" });
+    const formTop3 = crear("form", { className: "fila" });
+    const inputTop3 = crear("input", {
+      type: "text",
+      placeholder: "Añadir prioridad al Top 3…",
+      maxLength: 140,
+    });
+    inputTop3.setAttribute("aria-label", "Nueva tarea Top 3");
+    formTop3.append(inputTop3, crear("button", { type: "submit", textContent: "⭐ Añadir" }));
+    secTop3.append(listaTop3, formTop3);
+
+    const secCierre = crear("section", { className: "bloque-ritual" });
+    secCierre.append(crear("h3", { textContent: "🌙 Cierre del día (desconectar en paz)" }));
+    const resumenDia = crear("p", { className: "nota" });
+    const formCierre = crear("form", { className: "fila" });
+    const inputManana = crear("input", {
+      type: "text",
+      placeholder: "Primer paso para mañana…",
+      maxLength: 140,
+    });
+    inputManana.setAttribute("aria-label", "Primer paso para mañana");
+    formCierre.append(inputManana, crear("button", { type: "submit", textContent: "🌙 Cerrar día" }));
+    secCierre.append(resumenDia, formCierre);
+
+    secInicio.append(gridAnimo, consejoAnimo, formIntencion);
+    vistas.ritual.append(secInicio, secTop3, secCierre);
+
+    panel.cuerpo.append(barraTabs, vistas.presencia, vistas.gratitud, vistas.ritual);
+
+    M.boton({
+      etiqueta: "🌊 Calma",
+      titulo: "Mindfulness, respiración, gratitud y ritual del día",
+      alPulsar: () => {
+        panel.alternar();
+        if (!panel.elemento.hidden) {
+          actualizarTabs();
+          pintarGratitudes();
+          pintarRitual();
+        }
+      },
+    });
+
+    function ritualHoy() {
+      const hoy = reglas.fechaISO(Date.now());
+      return rituales[hoy] || { fecha: hoy, animo: null, intencion: "", manana: "" };
+    }
+
+    function guardarRitualHoy(cambios) {
+      const hoy = reglas.fechaISO(Date.now());
+      rituales[hoy] = { ...ritualHoy(), ...cambios, fecha: hoy };
+      M.guardar("mindfulness-rituales", rituales);
+      pintarRitual();
+    }
+
+    function actualizarTabs() {
+      for (const id of Object.keys(vistas)) {
+        vistas[id].hidden = pestana !== id;
+        btnsTab[id].classList.toggle("activo", pestana === id);
+      }
+    }
+
+    function decirFraseMindfulness(categoria = "todas") {
+      const f = reglas.elegirFrase(categoria, ultimaFrase);
+      if (!f) return;
+      ultimaFrase = f.texto;
+      M.decir(f.texto, { ms: 8500 });
+      M.emitir("mindfulness:pausa", f);
+    }
+
+    function programarRecordatorio() {
+      clearInterval(temporizadorRecordatorio);
+      temporizadorRecordatorio = null;
+      if (!frecuenciaMin || frecuenciaMin <= 0) return;
+      temporizadorRecordatorio = setInterval(() => {
+        const visible = !document.hidden || document.body.classList.contains("mascota-flotando");
+        if (!visible || M.estaDormida() || M.elemento.classList.contains("esta-concentrada")) return;
+        decirFraseMindfulness("todas");
+      }, frecuenciaMin * 60 * 1000);
+    }
+
+    function detenerRespiracion(completada = false) {
+      clearInterval(intervaloResp);
+      intervaloResp = null;
+      segundosResp = 0;
+      circuloResp.className = "ola-circulo";
+      circuloResp.textContent = "🌊";
+      btnResp.textContent = "▶️ Empezar respiración";
+      if (completada) {
+        textoFase.textContent = "✨ ¡Listo! 1 minuto de calma completado.";
+        M.sonar("fin");
+        M.decir("🌊 ¡Qué bien respiraste! Siente cómo bajaron las revoluciones.", { ms: 6000 });
+        M.emitir("mindfulness:pausa", { categoria: "presencia" });
+      } else {
+        textoFase.textContent = "Inhala 4s · Sostén 4s · Exhala 6s";
+      }
+    }
+
+    function tickRespiracion() {
+      if (segundosResp >= DURACION_RESP_S) {
+        detenerRespiracion(true);
+        return;
+      }
+      const fase = reglas.faseRespiracionEn(segundosResp);
+      circuloResp.className = `ola-circulo ${fase.clase}`;
+      circuloResp.textContent = String(fase.restante);
+      textoFase.textContent = `${fase.nombre} (${fase.restante}s)`;
+      segundosResp++;
+    }
+
+    btnResp.addEventListener("click", () => {
+      if (intervaloResp) {
+        detenerRespiracion(false);
+        return;
+      }
+      segundosResp = 0;
+      btnResp.textContent = "⏹ Detener";
+      M.decir("🌊 Respira al ritmo de la ola: 4s inhala, 4s sostén, 6s exhala.", { ms: 5000 });
+      tickRespiracion();
+      intervaloResp = setInterval(tickRespiracion, 1000);
+    });
+
+    selectFrec.addEventListener("change", () => {
+      frecuenciaMin = Number(selectFrec.value) || 0;
+      M.guardar("mindfulness-frecuencia", frecuenciaMin);
+      programarRecordatorio();
+      M.decir(
+        frecuenciaMin
+          ? `🌊 Perfecto: te recordaré volver al presente cada ${frecuenciaMin} minutos.`
+          : "Recordatorios automáticos de calma pausados."
+      );
+    });
+
+    btnFraseAhora.addEventListener("click", () => {
+      M.sonar("toque");
+      decirFraseMindfulness("todas");
+    });
+
+    function pintarGratitudes() {
+      const hoy = reglas.gratitudesDeHoy(gratitudes, Date.now());
+      notaGrat.textContent = hoy.length
+        ? `Hoy llevas ${hoy.length} ${hoy.length === 1 ? "agradecimiento" : "agradecimientos"} (${gratitudes.length} en total).`
+        : `Aún no anotas un agradecimiento hoy (${gratitudes.length} guardados en tu diario).`;
+      listaGrat.replaceChildren();
+      if (!gratitudes.length) {
+        listaGrat.append(crear("li", { className: "nota", textContent: "Escribe algo pequeño que agradezcas hoy." }));
+        return;
+      }
+      for (const g of gratitudes.slice(0, 20)) {
+        const li = crear("li");
+        li.append(crear("span", { textContent: `${g.fecha} · ${g.texto}` }));
+        const q = crear("button", { type: "button", textContent: "✕", title: "Borrar" });
+        q.addEventListener("click", () => {
+          gratitudes = gratitudes.filter((x) => x.id !== g.id);
+          M.guardar("mindfulness-gratitudes", gratitudes);
+          pintarGratitudes();
+        });
+        li.append(q);
+        listaGrat.append(li);
+      }
+    }
+
+    formGrat.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nueva = reglas.crearGratitud(inputGrat.value, Date.now());
+      if (!nueva) return;
+      gratitudes = [nueva, ...gratitudes].slice(0, 100);
+      M.guardar("mindfulness-gratitudes", gratitudes);
+      inputGrat.value = "";
+      pintarGratitudes();
+      M.sonar("fin");
+      M.decir("🙏 ¡Qué bonito agradecer! Lo guardé en tu diario de gratitud.", { ms: 5000 });
+      M.emitir("mindfulness:gratitud", nueva);
+    });
+
+    btnRecordarGrat.addEventListener("click", () => {
+      const g = reglas.gratitudAleatoria(gratitudes);
+      if (!g) {
+        M.decir("Todavía no tienes gratitudes guardadas. Escribe la primera hoy.");
+        return;
+      }
+      M.decir(`🙏 El ${g.fecha} agradeciste: «${g.texto}»`, { ms: 9000 });
+      M.emitir("mindfulness:gratitud", g);
+    });
+
+    function pintarRitual() {
+      const r = ritualHoy();
+      gridAnimo.replaceChildren();
+      for (const est of reglas.ESTADOS_ANIMO) {
+        const b = crear("button", {
+          type: "button",
+          textContent: `${est.icono} ${est.etiqueta}`,
+          className: r.animo === est.id ? "activo" : "",
+        });
+        b.addEventListener("click", () => {
+          guardarRitualHoy({ animo: est.id });
+          M.sonar("toque");
+          M.decir(`${est.icono} ${est.consejo}`, { ms: 7500 });
+        });
+        gridAnimo.append(b);
+      }
+      const actual = reglas.estadoPorId(r.animo);
+      consejoAnimo.textContent = actual
+        ? `${actual.icono} ${actual.consejo}`
+        : "Elige cómo llegas hoy para que Sharkie te acompañe mejor.";
+      if (document.activeElement !== inputIntencion) inputIntencion.value = r.intencion || "";
+      if (document.activeElement !== inputManana) inputManana.value = r.manana || "";
+
+      // Leer Top 3 directamente desde el Checklist
+      const tareas = Array.isArray(M.leer("checklist", [])) ? M.leer("checklist", []) : [];
+      const top3 = tareas.filter((t) => t && t.top3);
+      listaTop3.replaceChildren();
+      if (!top3.length) {
+        listaTop3.append(crear("li", { className: "nota", textContent: "Aún no marcas prioridades ⭐ Top 3. Añade una aquí o pulsa ⭐ en Checklist." }));
+      } else {
+        for (const t of top3) {
+          const li = crear("li");
+          li.append(crear("span", { textContent: `${t.hecha ? "✅" : "⭐"} ${t.texto}` }));
+          listaTop3.append(li);
+        }
+      }
+      const hechas = tareas.filter((t) => t && t.hecha).length;
+      resumenDia.textContent = tareas.length
+        ? `Hoy llevas ${hechas} de ${tareas.length} tareas tachadas y ${reglas.gratitudesDeHoy(gratitudes).length} agradecimientos.`
+        : "Cuando cierres tu jornada, anota el primer paso de mañana para desconectar la mente.";
+    }
+
+    formIntencion.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const txt = inputIntencion.value.trim();
+      guardarRitualHoy({ intencion: txt });
+      if (txt) M.decir(`🌅 Intención de hoy guardada: «${txt}»`, { ms: 5000 });
+    });
+
+    formTop3.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const txt = inputTop3.value.trim();
+      if (!txt) return;
+      inputTop3.value = "";
+      M.emitir("checklist:agregarTop3", { texto: txt });
+    });
+
+    formCierre.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const paso = inputManana.value.trim();
+      if (!paso) return;
+      guardarRitualHoy({ manana: paso });
+      M.emitir("checklist:agregar", { texto: `Mañana: ${paso}`, prioridad: "normal" });
+      M.sonar("fin");
+      M.decir("🌙 ¡Jornada cerrada! Ya dejé anotado tu primer paso de mañana. Descansa en paz.", { ms: 7500 });
+    });
+
+    M.en("checklist:actualizado", pintarRitual);
+
+    actualizarTabs();
+    pintarGratitudes();
+    pintarRitual();
+    programarRecordatorio();
+  },
+});
