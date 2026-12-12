@@ -13,11 +13,30 @@ Mascota.agregarFuncion({
   nombre: "musica",
 
   reglas: {
-    EXTENSIONES: /\.(mp3|m4a|wav|ogg|flac|aac|opus|webm)$/i,
+    EXTENSIONES: /\.(mp3|mp4|m4a|m4b|m4r|wav|wave|ogg|oga|opus|flac|aac|aif|aiff|caf|webm|mpeg|mpga|mp2|3gp)$/i,
 
     esArchivoAudio(nombre, tipo = "") {
-      if (typeof tipo === "string" && /^audio\//i.test(tipo)) return true;
-      return this.EXTENSIONES.test(String(nombre || "").trim());
+      if (typeof tipo === "string" && (/^audio\//i.test(tipo) || /^video\/(mp4|webm|ogg)$/i.test(tipo))) return true;
+      const limpio = String(nombre || "").trim();
+      if (/\.icloud$/i.test(limpio)) return false;
+      return this.EXTENSIONES.test(limpio);
+    },
+
+    esPlaceholderICloud(nombre) {
+      return /\.icloud$/i.test(String(nombre || "").trim());
+    },
+
+    filtrarArchivos(lista, { desdeCarpeta = false } = {}) {
+      const todos = Array.from(lista || []);
+      const icloud = todos.filter((f) => this.esPlaceholderICloud(f && f.name));
+      const sinIcloud = todos.filter((f) => f && !this.esPlaceholderICloud(f.name));
+      // Si la persona eligió archivos puntuales a mano, los aceptamos todos
+      // (aunque macOS haya ocultado o variado la extensión o el tipo MIME).
+      // Si eligió una carpeta entera, filtramos sólo los archivos de audio.
+      const validos = desdeCarpeta
+        ? sinIcloud.filter((f) => this.esArchivoAudio(f.name, f.type))
+        : sinIcloud;
+      return { validos, icloud: icloud.length, total: todos.length };
     },
 
     limpiarNombreArchivo(nombre) {
@@ -115,8 +134,9 @@ Mascota.agregarFuncion({
     const panel = M.panel(`Música de ${M.nombre}`);
     panel.cuerpo.classList.add("musica");
 
-    const inputArchivos = crear("input", { type: "file", accept: "audio/*", multiple: true, hidden: true });
-    const inputCarpeta = crear("input", { type: "file", accept: "audio/*", multiple: true, hidden: true });
+    const ACCEPT = "audio/*,.mp3,.m4a,.mp4,.wav,.ogg,.flac,.aac,.opus,.webm,.aiff,.aif,.mpeg";
+    const inputArchivos = crear("input", { type: "file", accept: ACCEPT, multiple: true, hidden: true });
+    const inputCarpeta = crear("input", { type: "file", multiple: true, hidden: true });
     inputCarpeta.setAttribute("webkitdirectory", "");
 
     const btnArchivos = crear("button", { type: "button", textContent: "🎧 Elegir canciones" });
@@ -265,10 +285,17 @@ Mascota.agregarFuncion({
       pintarLista();
     }
 
-    function agregarArchivos(fileList) {
-      const validos = Array.from(fileList || []).filter((f) => reglas.esArchivoAudio(f.name, f.type));
+    function agregarArchivos(fileList, desdeCarpeta = false) {
+      const { validos, icloud, total } = reglas.filtrarArchivos(fileList, { desdeCarpeta });
       if (!validos.length) {
-        M.decir("No encontré archivos de audio (MP3, M4A, WAV, OGG, FLAC).");
+        if (icloud > 0) {
+          M.decir("Esa canción está en iCloud sin descargar. Descárgala primero en el Finder (clic en la nubecita) y vuelve a elegirla.", { ms: 8000 });
+        } else if (total > 0) {
+          const ej = (fileList[0] && fileList[0].name) || "";
+          M.decir(`No encontré audio compatible${ej ? ` (vi: ${ej})` : ""}. Prueba con Elegir canciones o arrastra tu MP3 aquí.`, { ms: 7000 });
+        } else {
+          M.decir("No se recibió ningún archivo. Prueba arrastrando tu canción MP3 sobre el panel de Música.", { ms: 7000 });
+        }
         return;
       }
       validos.sort((a, b) => a.name.localeCompare(b.name));
@@ -287,12 +314,22 @@ Mascota.agregarFuncion({
     btnArchivos.addEventListener("click", () => inputArchivos.click());
     btnCarpeta.addEventListener("click", () => inputCarpeta.click());
     inputArchivos.addEventListener("change", (e) => {
-      agregarArchivos(e.target.files);
+      agregarArchivos(e.target.files, false);
       inputArchivos.value = "";
     });
     inputCarpeta.addEventListener("change", (e) => {
-      agregarArchivos(e.target.files);
+      agregarArchivos(e.target.files, true);
       inputCarpeta.value = "";
+    });
+    // También permite arrastrar y soltar canciones directo sobre el panel de Música.
+    panel.cuerpo.addEventListener("dragover", (e) => {
+      e.preventDefault();
+    });
+    panel.cuerpo.addEventListener("drop", (e) => {
+      e.preventDefault();
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        agregarArchivos(e.dataTransfer.files, false);
+      }
     });
     btnVaciar.addEventListener("click", () => {
       audio.pause();
