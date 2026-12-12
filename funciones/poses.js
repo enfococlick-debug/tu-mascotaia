@@ -345,6 +345,8 @@ Mascota.agregarFuncion({
     M.en("agenda:alarma", () => mostrarPose("moto", 7000));
     M.en("agenda:hecha", () => mostrarPose("salto", 3200));
     M.en("agenda:nueva", () => mostrarPose("moto", 2800));
+    M.en("checklist:hecha", () => mostrarPose("salto", 2800));
+    M.en("checklist:todasHechas", () => mostrarPose("celebrar", 5500));
     M.en("pose:mostrar", (dato) => dato && mostrarPose(dato.id, dato.ms));
     M.en("pose:aleatoria", () => {
       const disponibles = reglas.POSES.map((p) => p.id).filter((id) => Boolean(extras[id]));
