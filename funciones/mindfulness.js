@@ -51,6 +51,54 @@ Mascota.agregarFuncion({
       { nombre: "Exhala despacio", segundos: 6, clase: "exhala" },
     ],
 
+    EJERCICIOS_GUIADOS: {
+      anclaje: {
+        titulo: "🧭 Anclaje 5-4-3-2-1",
+        pasos: [
+          "👀 Nombra 5 cosas que puedas ver a tu alrededor ahora mismo.",
+          "✋ Nota 4 sensaciones físicas (los pies en el piso, la silla, la tela, el aire).",
+          "👂 Escucha 3 sonidos distintos, cercanos o lejanos.",
+          "🌬️ Percibe 2 aromas o la temperatura del aire al entrar por tu nariz.",
+          "🙏 Piensa en 1 cosa pequeña que agradeces en este momento.",
+        ],
+      },
+      escaneo: {
+        titulo: "🧘 Escaneo corporal exprés",
+        pasos: [
+          "😌 Suelta el entrecejo y suaviza la mirada alrededor de tus ojos.",
+          "😮‍💨 Separa un poco los dientes y relaja la mandíbula y la lengua.",
+          "🌊 Deja caer los hombros lejos de las orejas y suelta la tensión del cuello.",
+          "🙌 Abre las manos, estira los dedos y sacude suavemente las muñecas.",
+          "💙 Toma una inhalación profunda y suelta todo el aire despacio.",
+        ],
+      },
+    },
+
+    PAUSAS_POMODORO: [
+      "💧 Toma un buen vaso de agua y estira los brazos por encima de la cabeza.",
+      "👀 Regla 20-20-20: mira por la ventana un punto lejano durante 20 segundos.",
+      "🌬️ Haz 1 minuto de respiración con olas antes de volver a la pantalla.",
+      "🚶 Ponte de pie, camina 2 minutos y suelta la espalda y los hombros.",
+    ],
+
+    pasoEjercicio(id, indice) {
+      const ej = this.EJERCICIOS_GUIADOS[id];
+      if (!ej) return null;
+      const i = Math.floor(Number(indice) || 0);
+      if (i < 0 || i >= ej.pasos.length) return null;
+      return {
+        titulo: ej.titulo,
+        indice: i,
+        total: ej.pasos.length,
+        texto: ej.pasos[i],
+        esUltimo: i === ej.pasos.length - 1,
+      };
+    },
+
+    sugerirPausaPomodoro(azar = Math.random) {
+      return this.PAUSAS_POMODORO[Math.floor(azar() * this.PAUSAS_POMODORO.length) % this.PAUSAS_POMODORO.length];
+    },
+
     fechaISO(ms = Date.now()) {
       const d = new Date(ms);
       const p = (n) => String(n).padStart(2, "0");
@@ -130,6 +178,9 @@ Mascota.agregarFuncion({
     let intervaloResp = null;
     let segundosResp = 0;
     const DURACION_RESP_S = 56; // 4 ciclos completos de 14s
+    let ejercicioActivo = null; // { id, indice }
+    let pausaFinMs = null;
+    let intervaloPausa = null;
 
     const estilo = document.createElement("style");
     estilo.textContent = `
@@ -200,15 +251,40 @@ Mascota.agregarFuncion({
       vistas[id] = crear("div");
     }
 
-    // ── Pestaña 1: Presencia, respiración y frases periódicas ───────────────
+    // ── Pestaña 1: Presencia, pausa post-Pomodoro y 3 ejercicios guiados ────
+    const tarjPausaPomo = crear("div", { className: "tarjeta", hidden: true });
+    const tituloPausaPomo = crear("h3", { textContent: "🌿 Pausa consciente post-Pomodoro (5 min)" });
+    const textoPausaPomo = crear("p", { className: "nota" });
+    const relojPausaPomo = crear("strong", { textContent: "05:00" });
+    const filaPausaPomo = crear("div", { className: "fila" });
+    const btnIniciarPausa = crear("button", { type: "button", textContent: "▶️ Descanso 5 min" });
+    const btnCerrarPausa = crear("button", { type: "button", textContent: "Listo" });
+    filaPausaPomo.append(relojPausaPomo, btnIniciarPausa, btnCerrarPausa);
+    tarjPausaPomo.append(tituloPausaPomo, textoPausaPomo, filaPausaPomo);
+
     const tarjResp = crear("div", { className: "tarjeta" });
-    tarjResp.append(crear("h3", { textContent: "🌬️ Respiración con olas (1 min)" }));
+    tarjResp.append(crear("h3", { textContent: "🌬️ 1. Respiración con olas (1 min)" }));
     const zonaResp = crear("div", { className: "resp-zona" });
     const circuloResp = crear("div", { className: "ola-circulo", textContent: "🌊" });
     const textoFase = crear("strong", { textContent: "Inhala 4s · Sostén 4s · Exhala 6s" });
     const btnResp = crear("button", { type: "button", textContent: "▶️ Empezar respiración" });
     zonaResp.append(circuloResp, textoFase, btnResp);
     tarjResp.append(zonaResp);
+
+    const tarjGuiados = crear("div", { className: "tarjeta" });
+    tarjGuiados.append(crear("h3", { textContent: "🧭 2 y 3. Anclaje 5-4-3-2-1 y Escaneo corporal" }));
+    const filaEj = crear("div", { className: "fila" });
+    const btnAnclaje = crear("button", { type: "button", textContent: "🧭 Anclaje 5-4-3-2-1" });
+    const btnEscaneo = crear("button", { type: "button", textContent: "🧘 Escaneo corporal" });
+    filaEj.append(btnAnclaje, btnEscaneo);
+    const cajaPaso = crear("div", { hidden: true });
+    const textoPaso = crear("p", { className: "nota" });
+    const filaPaso = crear("div", { className: "fila" });
+    const btnSigPaso = crear("button", { type: "button", textContent: "Siguiente paso →" });
+    const btnSalirPaso = crear("button", { type: "button", textContent: "Salir" });
+    filaPaso.append(btnSigPaso, btnSalirPaso);
+    cajaPaso.append(textoPaso, filaPaso);
+    tarjGuiados.append(filaEj, cajaPaso);
 
     const tarjFrases = crear("div", { className: "tarjeta" });
     tarjFrases.append(crear("h3", { textContent: "💬 Recordatorios de aquí y ahora" }));
@@ -232,7 +308,7 @@ Mascota.agregarFuncion({
       textContent: "Sharkie respeta tu Pomodoro y tu descanso: sólo te recuerda volver al presente cuando estás disponible.",
     });
     tarjFrases.append(filaFrec, notaFrases);
-    vistas.presencia.append(tarjResp, tarjFrases);
+    vistas.presencia.append(tarjPausaPomo, tarjResp, tarjGuiados, tarjFrases);
 
     // ── Pestaña 2: Diario de gratitud ───────────────────────────────────────
     const formGrat = crear("form", { className: "fila" });
@@ -355,14 +431,113 @@ Mascota.agregarFuncion({
       circuloResp.textContent = "🌊";
       btnResp.textContent = "▶️ Empezar respiración";
       if (completada) {
-        textoFase.textContent = "✨ ¡Listo! 1 minuto de calma completado.";
+        textoFase.textContent = "✨ ¡Listo! 1 minuto de calma completado (+2 ✨).";
         M.sonar("fin");
-        M.decir("🌊 ¡Qué bien respiraste! Siente cómo bajaron las revoluciones.", { ms: 6000 });
+        M.decir("🌊 ¡Qué bien respiraste! Ganaste +2 ✨ para consentir a Sharkie.", { ms: 6000 });
         M.emitir("mindfulness:pausa", { categoria: "presencia" });
+        M.emitir("mindfulness:ejercicioFin", { ejercicio: "respiracion" });
       } else {
         textoFase.textContent = "Inhala 4s · Sostén 4s · Exhala 6s";
       }
     }
+
+    function pintarPasoEjercicio() {
+      if (!ejercicioActivo) {
+        cajaPaso.hidden = true;
+        return;
+      }
+      const paso = reglas.pasoEjercicio(ejercicioActivo.id, ejercicioActivo.indice);
+      if (!paso) {
+        ejercicioActivo = null;
+        cajaPaso.hidden = true;
+        return;
+      }
+      cajaPaso.hidden = false;
+      textoPaso.textContent = `${paso.titulo} (${paso.indice + 1}/${paso.total}): ${paso.texto}`;
+      btnSigPaso.textContent = paso.esUltimo ? "✅ Terminar ejercicio" : "Siguiente paso →";
+      M.decir(paso.texto, { ms: 7000 });
+    }
+
+    function iniciarEjercicio(id) {
+      ejercicioActivo = { id, indice: 0 };
+      M.sonar("toque");
+      pintarPasoEjercicio();
+    }
+
+    btnAnclaje.addEventListener("click", () => iniciarEjercicio("anclaje"));
+    btnEscaneo.addEventListener("click", () => iniciarEjercicio("escaneo"));
+    btnSigPaso.addEventListener("click", () => {
+      if (!ejercicioActivo) return;
+      const paso = reglas.pasoEjercicio(ejercicioActivo.id, ejercicioActivo.indice);
+      if (paso && paso.esUltimo) {
+        const terminado = ejercicioActivo.id;
+        ejercicioActivo = null;
+        cajaPaso.hidden = true;
+        M.sonar("fin");
+        M.decir("✨ ¡Ejercicio completado! Ganaste +2 ✨ para darle un premio a Sharkie.", { ms: 6500 });
+        M.emitir("mindfulness:pausa", { categoria: "presencia" });
+        M.emitir("mindfulness:ejercicioFin", { ejercicio: terminado });
+        return;
+      }
+      ejercicioActivo.indice++;
+      pintarPasoEjercicio();
+    });
+    btnSalirPaso.addEventListener("click", () => {
+      ejercicioActivo = null;
+      cajaPaso.hidden = true;
+    });
+
+    // ── Pausa consciente automática al terminar cada Pomodoro ───────────────
+    function detenerPausaPomodoro(completada = false) {
+      clearInterval(intervaloPausa);
+      intervaloPausa = null;
+      pausaFinMs = null;
+      relojPausaPomo.textContent = "05:00";
+      btnIniciarPausa.textContent = "▶️ Descanso 5 min";
+      if (completada) {
+        tarjPausaPomo.hidden = true;
+        M.sonar("fin");
+        M.decir("🌿 ¡Descanso consciente listo! Vuelve a tu ritmo (+2 ✨).", { ms: 6500 });
+        M.emitir("mindfulness:ejercicioFin", { ejercicio: "pausa-pomodoro" });
+      }
+    }
+
+    function tickPausa() {
+      if (!pausaFinMs) return;
+      const restante = pausaFinMs - Date.now();
+      if (restante <= 0) {
+        detenerPausaPomodoro(true);
+        return;
+      }
+      const totalS = Math.ceil(restante / 1000);
+      const m = Math.floor(totalS / 60);
+      const s = totalS % 60;
+      relojPausaPomo.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    btnIniciarPausa.addEventListener("click", () => {
+      if (intervaloPausa) {
+        detenerPausaPomodoro(false);
+        return;
+      }
+      pausaFinMs = Date.now() + 5 * 60 * 1000;
+      btnIniciarPausa.textContent = "⏹ Detener pausa";
+      tickPausa();
+      intervaloPausa = setInterval(tickPausa, 1000);
+    });
+    btnCerrarPausa.addEventListener("click", () => {
+      detenerPausaPomodoro(false);
+      tarjPausaPomo.hidden = true;
+    });
+
+    M.en("pomodoro:fin", () => {
+      const sug = reglas.sugerirPausaPomodoro();
+      textoPausaPomo.textContent = `¡Terminaste tu bloque de foco! Tómate 5 min: ${sug}`;
+      tarjPausaPomo.hidden = false;
+      pestana = "presencia";
+      actualizarTabs();
+      panel.abrir();
+    });
 
     function tickRespiracion() {
       if (segundosResp >= DURACION_RESP_S) {
