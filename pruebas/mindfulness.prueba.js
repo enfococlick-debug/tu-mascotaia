@@ -26,3 +26,14 @@ prueba("crearGratitud y gratitudesDeHoy filtran por la fecha actual", () => {
   igual(r.crearGratitud("   "), null);
   igual(r.gratitudesDeHoy([g1, g2], hoy).length, 1);
 });
+
+prueba("pasoEjercicio recorre los 5 pasos de anclaje 5-4-3-2-1 y escaneo corporal", () => {
+  const r = reglasDe("mindfulness");
+  const p0 = r.pasoEjercicio("anclaje", 0);
+  igual(p0.total, 5);
+  igual(p0.esUltimo, false);
+  const p4 = r.pasoEjercicio("escaneo", 4);
+  igual(p4.esUltimo, true);
+  igual(r.pasoEjercicio("anclaje", 9), null);
+  verdadero(typeof r.sugerirPausaPomodoro(() => 0) === "string", "debe sugerir pausa post-pomodoro");
+});
