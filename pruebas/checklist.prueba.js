@@ -31,3 +31,22 @@ prueba("alternarTarea, resumenProgreso y limpiarHechas calculan avance correctam
   igual(limpia.length, 1);
   igual(limpia[0].id, "2");
 });
+
+prueba("alternarTop3 limita a 3 prioridades activas y las ordena primero", () => {
+  const r = reglasDe("checklist");
+  let lista = [
+    r.crearTarea({ texto: "Uno", id: "1", top3: true }, 1000),
+    r.crearTarea({ texto: "Dos", id: "2", top3: true }, 2000),
+    r.crearTarea({ texto: "Tres", id: "3", top3: true }, 3000),
+    r.crearTarea({ texto: "Cuatro", id: "4", top3: false }, 4000),
+  ];
+  const intento = r.alternarTop3(lista, "4", 3);
+  igual(intento.llena, true);
+  igual(r.filtrarTareas(lista, "top3").length, 3);
+
+  const quitar = r.alternarTop3(lista, "1", 3);
+  igual(quitar.llena, false);
+  const agregar = r.alternarTop3(quitar.tareas, "4", 3);
+  igual(agregar.llena, false);
+  igual(r.filtrarTareas(agregar.tareas, "top3").length, 3);
+});
