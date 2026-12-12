@@ -80,10 +80,10 @@ Mascota.agregarFuncion({
 
     const estilo = document.createElement("style");
     estilo.textContent = `
-      .mascota.tiene-pose-extra .dibujo > img:not(.pose-extra),
-      .mascota.tiene-pose-extra .dibujo > svg { display: none; }
+      .mascota.tiene-pose-extra:not(.esta-arrastrada):not(.esta-dormida) .dibujo > img:not(.pose-extra),
+      .mascota.tiene-pose-extra:not(.esta-arrastrada):not(.esta-dormida) .dibujo > svg { display: none; }
       .mascota .dibujo > img.pose-extra { display: none; width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none; }
-      .mascota.tiene-pose-extra .dibujo > img.pose-extra { display: block; }
+      .mascota.tiene-pose-extra:not(.esta-arrastrada):not(.esta-dormida) .dibujo > img.pose-extra { display: block; }
 
       .mascota.tiene-pose-extra.pose-salto .dibujo { animation: pose-salto 0.95s ease-in-out 2; }
       .mascota.tiene-pose-extra.pose-moto .dibujo { animation: pose-moto 0.35s ease-in-out infinite; }
@@ -156,7 +156,8 @@ Mascota.agregarFuncion({
     function quitarPose() {
       clearTimeout(temporizadorPose);
       temporizadorPose = null;
-      M.elemento.classList.remove("tiene-pose-extra", ...clasesAnimacion);
+      const presentes = ["tiene-pose-extra", ...clasesAnimacion].filter((c) => M.elemento.classList.contains(c));
+      if (presentes.length) M.elemento.classList.remove(...presentes);
     }
 
     function mostrarPose(id, msPersonalizado) {
@@ -166,9 +167,13 @@ Mascota.agregarFuncion({
       if (!pose || !ruta) return false;
 
       clearTimeout(temporizadorPose);
-      M.elemento.classList.remove(...clasesAnimacion);
-      imgExtra.src = ruta;
-      M.elemento.classList.add("tiene-pose-extra", `pose-${pose.animacion}`);
+      temporizadorPose = null;
+      const claseNueva = `pose-${pose.animacion}`;
+      const sobran = clasesAnimacion.filter((c) => c !== claseNueva && M.elemento.classList.contains(c));
+      if (sobran.length) M.elemento.classList.remove(...sobran);
+      if (imgExtra.getAttribute("src") !== ruta) imgExtra.src = ruta;
+      if (!M.elemento.classList.contains("tiene-pose-extra")) M.elemento.classList.add("tiene-pose-extra");
+      if (!M.elemento.classList.contains(claseNueva)) M.elemento.classList.add(claseNueva);
       ultimaPose = pose.id;
 
       const ms = msPersonalizado === 0 ? 0 : msPersonalizado || pose.duracion;
@@ -176,12 +181,13 @@ Mascota.agregarFuncion({
       return true;
     }
 
-    // Si arrastran o duermen a la mascota, se quita la pose extra al instante.
-    new MutationObserver(() => {
-      if (M.elemento.classList.contains("esta-arrastrada") || M.elemento.classList.contains("esta-dormida")) {
+    // Si duermen o arrastran a la mascota, se quita la pose extra sin MutationObserver en M.elemento.
+    M.en("duerme", quitarPose);
+    M.elemento.addEventListener("pointermove", () => {
+      if (M.elemento.classList.contains("tiene-pose-extra") && M.elemento.classList.contains("esta-arrastrada")) {
         quitarPose();
       }
-    }).observe(M.elemento, { attributes: true, attributeFilter: ["class"] });
+    }, { passive: true });
 
     // ── Panel para cargar la hoja 5×3 y probar los 8 stickers ───────────────
     const crear = (tag, props = {}) => Object.assign(document.createElement(tag), props);
@@ -356,16 +362,16 @@ Mascota.agregarFuncion({
 
     // Si existe el panel de Conversar (Groq), muestra el sticker #14 (Laptop IA)
     // mientras está pensando la respuesta.
-    const paneles = document.getElementById("paneles");
-    if (paneles) {
+    const listaChat = document.querySelector("#paneles .conversar .mensajes");
+    if (listaChat) {
       new MutationObserver(() => {
-        const pensando = paneles.querySelector(".conversar .mensajes .pensando");
+        const pensando = listaChat.querySelector(".pensando");
         if (pensando) {
-          mostrarPose("ia", 0);
+          if (!M.elemento.classList.contains("pose-teclear")) mostrarPose("ia", 0);
         } else if (M.elemento.classList.contains("pose-teclear") && temporizadorPose === null) {
           quitarPose();
         }
-      }).observe(paneles, { childList: true, subtree: true });
+      }).observe(listaChat, { childList: true });
     }
 
     // Poses espontáneas cada 2 a 4 minutos si está despierta y libre.
