@@ -15,13 +15,20 @@ prueba("extraerRecuerdos guarda pedidos explícitos, nombre y datos de proyecto"
   igual(r4, []);
 });
 
-prueba("sistema incluye recuerdos guardados y citas pendientes de la agenda", () => {
+prueba("sistema incluye recuerdos, citas, checklist y lo hablado ayer", () => {
   const r = reglasDe("conversar");
   const prompt = r.sistema(
     { nombre: "Sharkie", descripcion: "tiburón playero" },
     ["Estoy trabajando en un logo."],
-    [{ titulo: "Llamada con diseño", horaMs: new Date(2026, 11, 20, 15, 30).getTime(), hecha: false }]
+    [{ titulo: "Llamada con diseño", horaMs: new Date(2026, 11, 20, 15, 30).getTime(), hecha: false }],
+    [{ texto: "Entregar banners", prioridad: "urgente", hecha: false }],
+    [{ role: "user", content: "Ayer definimos la paleta de colores" }]
   );
   verdadero(prompt.includes("Estoy trabajando en un logo."), "debe incluir recuerdos");
   verdadero(prompt.includes("Llamada con diseño"), "debe incluir citas pendientes");
+  verdadero(prompt.includes("Entregar banners"), "debe incluir tareas del checklist");
+  verdadero(prompt.includes("paleta de colores"), "debe incluir lo hablado ayer");
+
+  const limpio = r.recortarHistorial([{ role: "user", content: "Hola", fecha: "2026-12-12", hora: "08:00" }]);
+  igual(limpio, [{ role: "user", content: "Hola" }]);
 });
