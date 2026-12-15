@@ -193,9 +193,12 @@ Mascota.agregarFuncion({
     const btnInvertir = crear("button", { type: "button", textContent: "⇄", title: "Invertir idiomas" });
     filaDir.append(selectModo, btnInvertir);
 
+    const esMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || "");
+    const teclaMod = esMac ? "Cmd" : "Ctrl";
+
     const form = crear("form");
     const entrada = crear("textarea", {
-      placeholder: "Escribe o pega texto en español o inglés… (Cmd+Enter para traducir)",
+      placeholder: `Escribe o pega texto en español o inglés… (${teclaMod}+Enter para traducir)`,
       maxLength: 800,
     });
     entrada.setAttribute("aria-label", "Texto a traducir");
@@ -345,7 +348,7 @@ Mascota.agregarFuncion({
           return;
         }
       } catch (e) {}
-      M.decir("Selecciona y copia el texto con Cmd+C.");
+      M.decir(`Selecciona y copia el texto con ${teclaMod}+C.`);
     });
     btnEscuchar.addEventListener("click", () => {
       if (ultimaTraduccion) pronunciar(ultimaTraduccion.resultado, ultimaTraduccion.par);

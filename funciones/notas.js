@@ -143,8 +143,11 @@ Mascota.agregarFuncion({
     for (const c of reglas.CATEGORIAS) selectCat.append(new Option(c.etiqueta, c.id));
     filaTit.append(inputTit, selectCat);
 
+    const esMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || "");
+    const teclaMod = esMac ? "Cmd" : "Ctrl";
+
     const inputTexto = crear("textarea", {
-      placeholder: "Escribe una nota, idea o apunte… (Cmd+Enter para guardar)",
+      placeholder: `Escribe una nota, idea o apunte… (${teclaMod}+Enter para guardar)`,
       maxLength: 2000,
     });
     inputTexto.setAttribute("aria-label", "Contenido de la nota");
@@ -248,7 +251,7 @@ Mascota.agregarFuncion({
               return;
             }
           } catch (e) {}
-          M.decir("Selecciona la nota y cópiala con Cmd+C.");
+          M.decir(`Selecciona la nota y cópiala con ${teclaMod}+C.`);
         });
 
         const btnBorrar = crear("button", { type: "button", textContent: "🗑️" });

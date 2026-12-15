@@ -39,20 +39,40 @@ Mascota.agregarFuncion({
     const ESTILO = document.createElement("style");
     ESTILO.textContent = `
       :root {
-        --vidrio: rgba(255, 255, 255, 0.78);
-        --vidrio-fuerte: rgba(255, 255, 255, 0.88);
+        --vidrio: rgba(255, 255, 255, 0.8);
+        --vidrio-fuerte: rgba(255, 255, 255, 0.9);
         --vidrio-borde: rgba(15, 23, 42, 0.12);
         --sombra-suave: 0 12px 34px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.08);
         --acento: #0ea5e9;
+        font-family: "Segoe UI Variable", "Segoe UI", ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --vidrio: rgba(20, 29, 38, 0.74);
-          --vidrio-fuerte: rgba(20, 29, 38, 0.86);
+          --vidrio: rgba(20, 29, 38, 0.78);
+          --vidrio-fuerte: rgba(20, 29, 38, 0.9);
           --vidrio-borde: rgba(255, 255, 255, 0.15);
           --sombra-suave: 0 16px 40px rgba(0, 0, 0, 0.42), 0 2px 10px rgba(0, 0, 0, 0.25);
           --acento: #38bdf8;
         }
+      }
+
+      /* Barras de desplazamiento delgadas y modernas (clave en Windows Chrome/Edge) */
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+      }
+      ::-webkit-scrollbar { width: 6px; height: 6px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.42);
+        border-radius: 999px;
+      }
+      ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.68); }
+
+      /* Evita opciones blancas ilegibles en <select> de Windows en modo oscuro */
+      select option {
+        background-color: var(--superficie);
+        color: var(--tinta);
       }
 
       /* Burbuja moderna estilo vidrio */
@@ -175,6 +195,18 @@ Mascota.agregarFuncion({
       }
       #barra button.btn-moderno[data-cat="alerta"] .pill-badge {
         background: #ef4444; color: #fff;
+      }
+
+      /* Ajuste cómodo para portátiles Windows (escala 125%/150% o ventanas angostas) */
+      @media (max-height: 700px) {
+        :root { --tam: 152px; }
+        #paneles { max-height: calc(100vh - 150px); }
+        #barra { padding: 8px !important; gap: 5px !important; bottom: 10px; }
+        #barra button.btn-moderno { min-height: 46px; padding: 5px 4px !important; font-size: 0.72rem !important; }
+      }
+      @media (max-width: 680px) {
+        #barra { grid-template-columns: repeat(4, minmax(0, 1fr)); width: calc(100vw - 16px); }
+        #paneles { right: 8px; top: 8px; width: calc(100vw - 16px); }
       }
     `;
     document.head.append(ESTILO);
