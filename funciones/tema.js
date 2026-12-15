@@ -31,6 +31,7 @@ Mascota.agregarFuncion({
       agenda: '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',
       musica: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
       clima: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+      notas: '<path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9Z"/><path d="M15 3v6h6"/><path d="M8 13h8M8 17h5"/>',
       traducir: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
       poses: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
     };
@@ -129,6 +130,7 @@ Mascota.agregarFuncion({
         box-shadow: var(--sombra-suave);
       }
 
+      #barra button[hidden] { display: none !important; }
       #barra button.btn-moderno {
         position: relative;
         display: flex;
@@ -207,6 +209,7 @@ Mascota.agregarFuncion({
       if (/Conversar/i.test(t)) return { ico: "conversar", lbl: "Chat IA", color: "#38bdf8", badge };
       if (/Memoria/i.test(t)) return { ico: "memoria", lbl: "Memoria", color: "#c084fc", badge };
       if (/Checklist/i.test(t)) return { ico: "checklist", lbl: "Tareas", color: "#34d399", badge };
+      if (/Notas/i.test(t)) return { ico: "notas", lbl: "Notas", color: "#facc15", badge };
       if (/Calma/i.test(t)) return { ico: "calma", lbl: "Calma", color: "#2dd4bf", badge };
       if (/Premiar/i.test(t)) return { ico: "premiar", lbl: "Premiar", color: "#fbbf24", badge };
       if (/Cita ahora/i.test(t)) return { ico: "agenda", lbl: "¡Cita!", color: "#f87171", badge: "!", cat: "alerta" };
