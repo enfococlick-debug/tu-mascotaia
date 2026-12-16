@@ -690,7 +690,7 @@ Mascota.agregarFuncion({
       etiqueta: "📈 Mercados",
       titulo: "Bitcoin y principales acciones de EE. UU. en tiempo real",
       alPulsar() {
-        const abriendo = panel.raiz.hidden;
+        const abriendo = panel.elemento.hidden;
         panel.alternar();
         if (abriendo) {
           M.emitir("pose:mostrar", { id: "cuentas", ms: 3200 });
@@ -706,11 +706,11 @@ Mascota.agregarFuncion({
 
     // Cierra WebSocket si tema.js oculta el panel al abrir otro
     new MutationObserver(() => {
-      if (panel.raiz.hidden) {
+      if (panel.elemento.hidden) {
         detenerStreamBtc();
         detenerAutoRefresco();
       }
-    }).observe(panel.raiz, { attributes: true, attributeFilter: ["hidden"] });
+    }).observe(panel.elemento, { attributes: true, attributeFilter: ["hidden"] });
 
     // Escucha actualizaciones de tasa COP desde funciones/divisas.js
     M.en("divisas:tasa", (dato) => {
@@ -1061,7 +1061,7 @@ Mascota.agregarFuncion({
     function programarAutoRefresco() {
       detenerAutoRefresco();
       timerRefresco = setInterval(() => {
-        if (!panel.raiz.hidden) actualizarMercados(false);
+        if (!panel.elemento.hidden) actualizarMercados(false);
       }, 45000);
     }
 

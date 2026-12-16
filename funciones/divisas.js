@@ -304,7 +304,7 @@ Mascota.agregarFuncion({
       etiqueta: "💱 Divisas",
       titulo: "Conversor COP ⇄ USD actualizado en tiempo real",
       alPulsar() {
-        const abriendo = panel.raiz.hidden;
+        const abriendo = panel.elemento.hidden;
         panel.alternar();
         if (abriendo) {
           M.emitir("pose:mostrar", { id: "cuentas", ms: 3400 });
