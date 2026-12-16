@@ -33,6 +33,8 @@ Mascota.agregarFuncion({
       clima: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
       notas: '<path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9Z"/><path d="M15 3v6h6"/><path d="M8 13h8M8 17h5"/>',
       recetas: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+      divisas: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+      mercados: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
       traducir: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
       poses: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
     };
@@ -257,6 +259,8 @@ Mascota.agregarFuncion({
       if (/Checklist/i.test(t)) return { ico: "checklist", lbl: "Tareas", color: "#34d399", badge };
       if (/Notas/i.test(t)) return { ico: "notas", lbl: "Notas", color: "#facc15", badge };
       if (/Recetas/i.test(t)) return { ico: "recetas", lbl: "Recetas", color: "#a3e635", badge };
+      if (/Divisas/i.test(t)) return { ico: "divisas", lbl: "Divisas", color: "#10b981", badge };
+      if (/Mercados/i.test(t)) return { ico: "mercados", lbl: "Mercados", color: "#f59e0b", badge };
       if (/Calma/i.test(t)) return { ico: "calma", lbl: "Calma", color: "#2dd4bf", badge };
       if (/Premiar/i.test(t)) return { ico: "premiar", lbl: "Premiar", color: "#fbbf24", badge };
       if (/Cita ahora/i.test(t)) return { ico: "agenda", lbl: "¡Cita!", color: "#f87171", badge: "!", cat: "alerta" };
