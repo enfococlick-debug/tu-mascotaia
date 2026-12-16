@@ -66,6 +66,16 @@ Mascota.agregarFuncion({
       if (!mapa || typeof mapa !== "object") return 0;
       return this.POSES.filter((p) => typeof mapa[p.id] === "string" && mapa[p.id].startsWith("data:image/")).length;
     },
+
+    normalizarSecuencia(pasos) {
+      if (!Array.isArray(pasos)) return [];
+      return pasos
+        .filter((p) => p && typeof p.id === "string" && (p.id === "feliz" || this.posePorId(p.id)))
+        .map((p) => ({
+          id: p.id,
+          ms: Math.max(350, Math.min(8000, Math.round(Number(p.ms) || 1400))),
+        }));
+    },
   },
 
   iniciar(M, reglas) {
@@ -74,59 +84,136 @@ Mascota.agregarFuncion({
     let extras = reglas.contarCargadas(guardadas) > 0 ? guardadas : { ...preCargadas };
     let espontaneas = M.leer("poses-espontaneas", true);
     let temporizadorPose = null;
+    let timersSecuencia = [];
     let temporizadorOcio = null;
     let ultimaPose = null;
     let ultimoToque = 0;
 
     const estilo = document.createElement("style");
     estilo.textContent = `
+      /* Profundidad 3D real y sombra de contacto suave bajo Sharkie */
+      .mascota {
+        perspective: 720px;
+      }
+      .mascota .dibujo {
+        transform-style: preserve-3d;
+        will-change: transform, filter;
+      }
+      .mascota::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: -4px;
+        width: 68%;
+        height: 16px;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.12) 50%, transparent 76%);
+        pointer-events: none;
+        z-index: -1;
+        transition: transform 0.35s ease, opacity 0.35s ease;
+      }
+      .mascota.esta-arrastrada::after { opacity: 0.18; transform: translateX(-50%) scale(0.72); }
+      .mascota.tiene-pose-extra.pose-salto::after { animation: sombra-salto 1.35s cubic-bezier(.22,1,.36,1) infinite; }
+      .mascota.tiene-pose-extra.pose-caballito::after { animation: sombra-caballito 1.4s ease-in-out infinite; }
+
       .mascota.tiene-pose-extra:not(.esta-arrastrada):not(.esta-dormida) .dibujo > img:not(.pose-extra),
       .mascota.tiene-pose-extra:not(.esta-arrastrada):not(.esta-dormida) .dibujo > svg { display: none; }
-      .mascota .dibujo > img.pose-extra { display: none; width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none; }
+      .mascota .dibujo > img.pose-extra {
+        display: none; width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none;
+        animation: pose-entrar 0.24s cubic-bezier(.22,1,.36,1);
+      }
       .mascota.tiene-pose-extra:not(.esta-arrastrada):not(.esta-dormida) .dibujo > img.pose-extra { display: block; }
 
-      .mascota.tiene-pose-extra.pose-salto .dibujo { animation: pose-salto 0.95s ease-in-out 2; }
-      .mascota.tiene-pose-extra.pose-moto .dibujo { animation: pose-moto 0.35s ease-in-out infinite; }
-      .mascota.tiene-pose-extra.pose-beber .dibujo { animation: pose-beber 1.1s ease-in-out infinite; }
-      .mascota.tiene-pose-extra.pose-ola .dibujo { animation: pose-ola 1.8s ease-in-out infinite; }
-      .mascota.tiene-pose-extra.pose-pensar .dibujo { animation: pose-pensar 1.5s ease-in-out infinite; }
-      .mascota.tiene-pose-extra.pose-crear .dibujo { animation: pose-crear 0.8s ease-in-out infinite; }
-      .mascota.tiene-pose-extra.pose-teclear .dibujo { animation: pose-teclear 0.45s ease-in-out infinite; }
-      .mascota.tiene-pose-extra.pose-caballito .dibujo { animation: pose-caballito 0.9s ease-in-out infinite; }
+      /* Animaciones 3D estilo Pixar: squash & stretch, anticipación y perspectiva (cero giros planos 2D) */
+      .mascota.tiene-pose-extra.pose-salto .dibujo {
+        animation: pose-salto-3d 1.35s cubic-bezier(.22,1,.36,1) infinite;
+      }
+      .mascota.tiene-pose-extra.pose-moto .dibujo {
+        animation: pose-moto-3d 1.15s ease-in-out infinite;
+      }
+      .mascota.tiene-pose-extra.pose-beber .dibujo {
+        animation: pose-beber-3d 1.5s ease-in-out infinite;
+      }
+      .mascota.tiene-pose-extra.pose-ola .dibujo {
+        animation: pose-ola-3d 2.4s ease-in-out infinite;
+      }
+      .mascota.tiene-pose-extra.pose-pensar .dibujo {
+        animation: pose-pensar-3d 2.1s ease-in-out infinite;
+      }
+      .mascota.tiene-pose-extra.pose-crear .dibujo {
+        animation: pose-crear-3d 1.35s ease-in-out infinite;
+      }
+      .mascota.tiene-pose-extra.pose-teclear .dibujo {
+        animation: pose-teclear-3d 0.7s ease-in-out infinite;
+      }
+      .mascota.tiene-pose-extra.pose-caballito .dibujo {
+        animation: pose-caballito-3d 1.4s cubic-bezier(.22,1,.36,1) infinite;
+      }
 
-      @keyframes pose-salto {
-        0%, 100% { transform: translateY(0) rotate(0deg); }
-        45% { transform: translateY(-28%) rotate(-180deg); }
-        90% { transform: translateY(0) rotate(-360deg); }
+      @keyframes pose-entrar {
+        0% { opacity: 0.35; transform: scale(0.92); }
+        100% { opacity: 1; transform: scale(1); }
       }
-      @keyframes pose-moto {
-        0%, 100% { transform: translate(0, 0) rotate(-2deg); }
-        50% { transform: translate(2px, -3px) rotate(1deg); }
+      @keyframes sombra-salto {
+        0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.9; }
+        16% { transform: translateX(-50%) scale(1.12); opacity: 1; }
+        52% { transform: translateX(-50%) scale(0.55); opacity: 0.32; }
+        84% { transform: translateX(-50%) scale(1.08); opacity: 0.95; }
       }
-      @keyframes pose-beber {
-        0%, 100% { transform: rotate(0deg) scale(1); }
-        50% { transform: rotate(-6deg) scale(1.03, 0.98); }
+      @keyframes sombra-caballito {
+        0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.9; }
+        42% { transform: translateX(-42%) scale(0.76); opacity: 0.55; }
       }
-      @keyframes pose-ola {
-        0%, 100% { transform: translateY(0) rotate(-4deg); }
-        50% { transform: translateY(-6%) rotate(4deg); }
+
+      /* Salto parabólico con profundidad 3D y aterrizaje elástico (sin girar el PNG 360°) */
+      @keyframes pose-salto-3d {
+        0%   { transform: translateY(0) scale(1, 1) rotateX(0deg) rotateY(0deg); filter: drop-shadow(0 6px 10px rgba(0,0,0,0.22)); }
+        16%  { transform: translateY(4%) scale(1.09, 0.89) rotateX(10deg) rotateY(-5deg); }
+        48%  { transform: translateY(-22%) scale(0.95, 1.07) rotateX(-14deg) rotateY(12deg) rotateZ(-4deg); filter: drop-shadow(0 18px 20px rgba(56,189,248,0.28)); }
+        76%  { transform: translateY(2%) scale(1.06, 0.93) rotateX(6deg) rotateY(-4deg); }
+        90%  { transform: translateY(-3%) scale(0.99, 1.02) rotateX(0deg) rotateY(2deg); }
+        100% { transform: translateY(0) scale(1, 1) rotateX(0deg) rotateY(0deg); filter: drop-shadow(0 6px 10px rgba(0,0,0,0.22)); }
       }
-      @keyframes pose-pensar {
-        0%, 100% { transform: rotate(-3deg); }
-        50% { transform: rotate(4deg) translateY(-2%); }
+      /* Moto con guiño: balanceo de suspensión realista + inclinación 3D */
+      @keyframes pose-moto-3d {
+        0%, 100% { transform: translateY(0) rotateY(-6deg) rotateZ(-1.2deg) scale(1, 1); filter: drop-shadow(0 8px 14px rgba(0,0,0,0.26)); }
+        35% { transform: translateY(-3px) rotateY(5deg) rotateZ(1deg) scale(1.01, 0.99); }
+        70% { transform: translateY(-1px) rotateY(-3deg) rotateZ(-0.6deg) scale(1.015, 0.985); }
       }
-      @keyframes pose-crear {
-        0%, 100% { transform: translateY(0) rotate(0deg); }
-        50% { transform: translateY(-5%) rotate(-4deg); }
+      /* Beber agua: inclinación suave con volumen 3D */
+      @keyframes pose-beber-3d {
+        0%, 100% { transform: rotateY(0deg) rotateZ(0deg) scale(1, 1); }
+        45% { transform: rotateY(-10deg) rotateZ(-5deg) translateY(-3px) scale(0.98, 1.03); }
       }
-      @keyframes pose-teclear {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(-4px) scale(1.02, 0.98); }
+      /* Moto y mojito playero: mecido suave en perspectiva 3D + halo tropical */
+      @keyframes pose-ola-3d {
+        0%, 100% { transform: translateY(0) rotateY(-9deg) rotateZ(-2.5deg); filter: drop-shadow(0 10px 18px rgba(45,212,191,0.22)); }
+        50% { transform: translateY(-7px) rotateY(9deg) rotateZ(2.5deg); filter: drop-shadow(0 14px 22px rgba(56,189,248,0.28)); }
       }
-      @keyframes pose-caballito {
-        0%, 100% { transform: translateY(0) rotate(0deg); }
-        40% { transform: translateY(-14%) rotate(-14deg); }
-        70% { transform: translateY(-6%) rotate(-8deg); }
+      /* Pensar cuentas: giro sutil 3D de cabeza */
+      @keyframes pose-pensar-3d {
+        0%, 100% { transform: rotateY(-7deg) rotateZ(-2deg); }
+        50% { transform: rotateY(8deg) rotateZ(2.5deg) translateY(-3px); }
+      }
+      /* Diseñar: ritmo creativo elástico */
+      @keyframes pose-crear-3d {
+        0%, 100% { transform: translateY(0) rotateY(-5deg) scale(1, 1); }
+        45% { transform: translateY(-5px) rotateY(7deg) rotateZ(-2deg) scale(0.99, 1.02); }
+      }
+      /* Laptop IA: impulso suave concentrado */
+      @keyframes pose-teclear-3d {
+        0%, 100% { transform: translateY(0) rotateX(0deg) scale(1, 1); filter: drop-shadow(0 8px 16px rgba(56,189,248,0.22)); }
+        50% { transform: translateY(-3px) rotateX(5deg) scale(1.015, 0.985); filter: drop-shadow(0 10px 20px rgba(129,140,248,0.32)); }
+      }
+      /* Caballito en moto: anticipación -> elevación con profundidad 3D -> aterrizaje amortiguado */
+      @keyframes pose-caballito-3d {
+        0%   { transform: translateY(0) rotateY(0deg) rotateZ(0deg) scale(1, 1); filter: drop-shadow(0 8px 14px rgba(0,0,0,0.26)); }
+        18%  { transform: translateY(3px) rotateY(-4deg) rotateZ(2deg) scale(1.04, 0.95); }
+        48%  { transform: translateY(-14px) rotateY(-12deg) rotateZ(-9deg) scale(0.98, 1.03); filter: drop-shadow(0 18px 22px rgba(251,191,36,0.3)); }
+        74%  { transform: translateY(-8px) rotateY(-8deg) rotateZ(-6deg) scale(1, 1.01); }
+        90%  { transform: translateY(2px) rotateY(2deg) rotateZ(1deg) scale(1.03, 0.97); }
+        100% { transform: translateY(0) rotateY(0deg) rotateZ(0deg) scale(1, 1); filter: drop-shadow(0 8px 14px rgba(0,0,0,0.26)); }
       }
 
       .poses .nota { font-size: .85rem; color: var(--tinta-suave); margin: .35rem 0; }
@@ -153,15 +240,30 @@ Mascota.agregarFuncion({
 
     const clasesAnimacion = reglas.POSES.map((p) => `pose-${p.animacion}`);
 
+    function limpiarSecuencia() {
+      for (const t of timersSecuencia) clearTimeout(t);
+      timersSecuencia = [];
+    }
+
     function quitarPose() {
+      limpiarSecuencia();
       clearTimeout(temporizadorPose);
       temporizadorPose = null;
       const presentes = ["tiene-pose-extra", ...clasesAnimacion].filter((c) => M.elemento.classList.contains(c));
       if (presentes.length) M.elemento.classList.remove(...presentes);
     }
 
-    function mostrarPose(id, msPersonalizado) {
+    function mostrarPose(id, msPersonalizado, desdeSecuencia = false) {
       if (!dibujo || M.estaDormida() || M.elemento.classList.contains("esta-arrastrada")) return false;
+      if (!desdeSecuencia) limpiarSecuencia();
+      if (id === "feliz") {
+        clearTimeout(temporizadorPose);
+        temporizadorPose = null;
+        const presentes = ["tiene-pose-extra", ...clasesAnimacion].filter((c) => M.elemento.classList.contains(c));
+        if (presentes.length) M.elemento.classList.remove(...presentes);
+        M.reaccionar("feliz", msPersonalizado || 1200);
+        return true;
+      }
       const pose = reglas.posePorId(id);
       const ruta = pose && extras[pose.id];
       if (!pose || !ruta) return false;
@@ -178,6 +280,23 @@ Mascota.agregarFuncion({
 
       const ms = msPersonalizado === 0 ? 0 : msPersonalizado || pose.duracion;
       if (ms > 0) temporizadorPose = setTimeout(quitarPose, ms);
+      return true;
+    }
+
+    // Coreografía multi-pose: encadena 2 o 3 poses 3D fluidas (ej. feliz -> salto -> moto guiño)
+    function reproducirSecuencia(pasosRaw) {
+      const pasos = reglas.normalizarSecuencia(pasosRaw);
+      if (!pasos.length || M.estaDormida() || M.elemento.classList.contains("esta-arrastrada")) return false;
+      limpiarSecuencia();
+      let acumulado = 0;
+      pasos.forEach((paso, idx) => {
+        const esFinal = idx === pasos.length - 1;
+        const t = setTimeout(() => {
+          mostrarPose(paso.id, esFinal ? paso.ms : paso.ms + 80, true);
+        }, acumulado);
+        timersSecuencia.push(t);
+        acumulado += paso.ms;
+      });
       return true;
     }
 
@@ -341,15 +460,16 @@ Mascota.agregarFuncion({
     });
 
     // ── Disparadores automáticos ────────────────────────────────────────────
-    M.en("pomodoro:fin", () => mostrarPose("celebrar", 5500));
+    M.en("pomodoro:fin", () => reproducirSecuencia([{ id: "feliz", ms: 900 }, { id: "celebrar", ms: 3800 }]));
     M.en("agenda:alarma", () => mostrarPose("moto", 7000));
-    M.en("agenda:hecha", () => mostrarPose("salto", 3200));
+    M.en("agenda:hecha", () => reproducirSecuencia([{ id: "feliz", ms: 700 }, { id: "salto", ms: 1600 }, { id: "moto", ms: 1500 }]));
     M.en("agenda:nueva", () => mostrarPose("moto", 2800));
-    M.en("checklist:hecha", () => mostrarPose("salto", 2800));
-    M.en("checklist:todasHechas", () => mostrarPose("celebrar", 5500));
+    M.en("checklist:hecha", () => reproducirSecuencia([{ id: "feliz", ms: 650 }, { id: "salto", ms: 1450 }]));
+    M.en("checklist:todasHechas", () => reproducirSecuencia([{ id: "feliz", ms: 750 }, { id: "moto", ms: 1100 }, { id: "celebrar", ms: 3400 }]));
     M.en("mindfulness:pausa", () => mostrarPose("playa", 4500));
-    M.en("mindfulness:gratitud", () => mostrarPose("salto", 2800));
+    M.en("mindfulness:gratitud", () => reproducirSecuencia([{ id: "feliz", ms: 900 }, { id: "playa", ms: 2400 }]));
     M.en("pose:mostrar", (dato) => dato && mostrarPose(dato.id, dato.ms));
+    M.en("pose:secuencia", (pasos) => reproducirSecuencia(pasos));
     M.en("pose:aleatoria", () => {
       const disponibles = reglas.POSES.map((p) => p.id).filter((id) => Boolean(extras[id]));
       const elegida = reglas.poseAleatoria(disponibles, ultimaPose);

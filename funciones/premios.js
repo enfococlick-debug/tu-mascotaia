@@ -20,8 +20,8 @@ Mascota.agregarFuncion({
         nombre: "Caricia en la aleta",
         costo: 0,
         carino: 3,
-        pose: "salto",
-        particulas: "💙",
+        colorChispa: "#38bdf8",
+        secuencia: [{ id: "feliz", ms: 1350 }, { id: "moto", ms: 1450 }],
         frases: [
           "¡Ayyy, justo detrás de la aleta! Gracias por el cariño, crack.",
           "¡Qué buena vibra! Me encanta acompañarte hoy.",
@@ -33,8 +33,8 @@ Mascota.agregarFuncion({
         nombre: "Pescado fresco",
         costo: 1,
         carino: 10,
-        pose: "salto",
-        particulas: "🐟",
+        colorChispa: "#34d399",
+        secuencia: [{ id: "feliz", ms: 750 }, { id: "salto", ms: 1550 }, { id: "moto", ms: 1600 }],
         frases: [
           "¡Ñam! ¡El mejor pescado del océano! ¡Salto atrás por ti!",
           "¡Delicioso! Con este pescado tengo aletas para todo el día.",
@@ -46,8 +46,8 @@ Mascota.agregarFuncion({
         nombre: "Mojito playero",
         costo: 2,
         carino: 18,
-        pose: "playa",
-        particulas: "🍹",
+        colorChispa: "#2dd4bf",
+        secuencia: [{ id: "feliz", ms: 700 }, { id: "playa", ms: 3400 }],
         frases: [
           "¡Salud! Menta, limón y pura buena vibra contigo.",
           "¡Brindo por lo bien que lo estás haciendo hoy, jefe!",
@@ -59,8 +59,8 @@ Mascota.agregarFuncion({
         nombre: "Paseo en moto",
         costo: 3,
         carino: 28,
-        pose: "celebrar",
-        particulas: "✨",
+        colorChispa: "#fbbf24",
+        secuencia: [{ id: "moto", ms: 950 }, { id: "celebrar", ms: 3250 }],
         frases: [
           "¡Vrum vrum! ¡Caballito en moto de pura felicidad contigo!",
           "¡Nada como rodar juntos después de avanzar en tus metas!",
@@ -172,14 +172,45 @@ Mascota.agregarFuncion({
       .premios .btn-premio .meta { font-size: .78rem; color: var(--tinta-suave); }
       .premios .resumen-premios { font-size: .82rem; color: var(--tinta-suave); margin-top: .55rem; text-align: center; }
 
-      .mascota .particula-premio {
-        position: absolute; left: 50%; top: 18%; font-size: 1.4rem; pointer-events: none;
-        animation: premio-subir 1.4s ease-out forwards;
+      .mascota .chispa-svg {
+        position: absolute;
+        left: 50%;
+        top: 32%;
+        width: 18px;
+        height: 18px;
+        pointer-events: none;
+        filter: drop-shadow(0 0 8px currentColor);
+        animation: chispa-volar 1.15s cubic-bezier(.16,1,.3,1) var(--delay, 0s) forwards;
+        opacity: 0;
       }
-      @keyframes premio-subir {
-        0% { transform: translate(-50%, 0) scale(0.7); opacity: 0; }
+      .mascota .pill-carino {
+        position: absolute;
+        left: 50%;
+        top: 6%;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+        background: rgba(15, 23, 42, 0.82);
+        color: #f8fafc;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        backdrop-filter: blur(10px);
+        pointer-events: none;
+        white-space: nowrap;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+        animation: pill-subir 1.45s cubic-bezier(.22,1,.36,1) forwards;
+      }
+      @keyframes chispa-volar {
+        0% { transform: translate(-50%, 0) scale(0.3) rotate(0deg); opacity: 0; }
         20% { opacity: 1; }
-        100% { transform: translate(var(--dx, 0px), -68px) scale(1.25); opacity: 0; }
+        100% { transform: translate(calc(-50% + var(--dx, 0px)), var(--dy, -65px)) scale(1.15) rotate(45deg); opacity: 0; }
+      }
+      @keyframes pill-subir {
+        0% { transform: translate(-50%, 10px) scale(0.8); opacity: 0; }
+        18% { transform: translate(-50%, -4px) scale(1.04); opacity: 1; }
+        78% { transform: translate(-50%, -22px) scale(1); opacity: 1; }
+        100% { transform: translate(-50%, -34px) scale(0.95); opacity: 0; }
       }
     `;
     document.head.append(estilo);
@@ -223,15 +254,38 @@ Mascota.agregarFuncion({
       pintar();
     }
 
-    function soltarParticulas(emoji) {
-      for (const dx of [-34, 0, 34]) {
-        const span = document.createElement("span");
-        span.className = "particula-premio";
-        span.setAttribute("aria-hidden", "true");
-        span.textContent = emoji;
-        span.style.setProperty("--dx", `${dx}px`);
-        M.elemento.append(span);
-        setTimeout(() => span.remove(), 1450);
+    function soltarDestellos(color, etiquetaPill) {
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const puntos = [
+        { dx: -48, dy: -56, delay: "0s" },
+        { dx: -22, dy: -78, delay: "0.08s" },
+        { dx: 24, dy: -74, delay: "0.05s" },
+        { dx: 50, dy: -52, delay: "0.12s" },
+        { dx: 0, dy: -86, delay: "0.16s" },
+      ];
+      for (const p of puntos) {
+        const svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("class", "chispa-svg");
+        svg.style.color = color || "#38bdf8";
+        svg.style.setProperty("--dx", `${p.dx}px`);
+        svg.style.setProperty("--dy", `${p.dy}px`);
+        svg.style.setProperty("--delay", p.delay);
+        const path = document.createElementNS(SVG_NS, "path");
+        path.setAttribute("d", "M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4Z");
+        path.setAttribute("fill", "currentColor");
+        svg.append(path);
+        M.elemento.append(svg);
+        setTimeout(() => svg.remove(), 1400);
+      }
+      if (etiquetaPill) {
+        const pill = document.createElement("span");
+        pill.className = "pill-carino";
+        pill.setAttribute("aria-hidden", "true");
+        pill.textContent = etiquetaPill;
+        M.elemento.append(pill);
+        setTimeout(() => pill.remove(), 1500);
       }
     }
 
@@ -247,8 +301,8 @@ Mascota.agregarFuncion({
       guardar();
       M.despertar({ silencioso: true });
       M.sonar("fin");
-      soltarParticulas(res.premio.particulas);
-      M.emitir("pose:mostrar", { id: res.premio.pose, ms: 4200 });
+      soltarDestellos(res.premio.colorChispa, `${res.premio.icono} +${res.premio.carino} cariño`);
+      M.emitir("pose:secuencia", res.premio.secuencia);
       const frase = res.premio.frases[Math.floor(Math.random() * res.premio.frases.length)];
       if (res.subioNivel) {
         M.decir(`🎉 ¡Subimos de vínculo a ${res.nivelInfo.titulo}! ${frase}`, { ms: 8000 });
@@ -260,7 +314,7 @@ Mascota.agregarFuncion({
     function premiarAccion(puntos, motivo) {
       estado = reglas.ganarEstrellas(estado, puntos);
       guardar();
-      soltarParticulas("✨");
+      soltarDestellos("#fbbf24", `+${puntos} ✨`);
       if (motivo) {
         M.emitir("premios:ganadas", { puntos, motivo, total: estado.estrellas });
       }

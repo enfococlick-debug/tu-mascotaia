@@ -76,6 +76,19 @@ Mascota.agregarFuncion({
         color: var(--tinta);
       }
 
+      /* Animación feliz mejorada estilo Pixar 3D (squash & stretch + perspectiva suave) */
+      .mascota.esta-feliz .dibujo {
+        animation: feliz-pixar-3d 1.15s cubic-bezier(.22,1,.36,1) !important;
+      }
+      @keyframes feliz-pixar-3d {
+        0%   { transform: translateY(0) scale(1, 1) rotateY(0deg); filter: drop-shadow(0 6px 10px rgba(0,0,0,0.2)); }
+        16%  { transform: translateY(4%) scale(1.09, 0.9) rotateY(-6deg); }
+        42%  { transform: translateY(-15%) scale(0.95, 1.07) rotateY(12deg) rotateZ(-3deg); filter: drop-shadow(0 16px 22px rgba(56,189,248,0.34)); }
+        66%  { transform: translateY(-4%) scale(1.03, 0.97) rotateY(-9deg) rotateZ(2.5deg); }
+        84%  { transform: translateY(2%) scale(1.04, 0.96) rotateY(3deg); }
+        100% { transform: translateY(0) scale(1, 1) rotateY(0deg); filter: drop-shadow(0 6px 10px rgba(0,0,0,0.2)); }
+      }
+
       /* Burbuja moderna estilo vidrio */
       .burbuja {
         background: var(--vidrio-fuerte) !important;
