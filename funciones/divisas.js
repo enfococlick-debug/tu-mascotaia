@@ -300,11 +300,13 @@ Mascota.agregarFuncion({
 
     panel.cuerpo.append(tabs, caja, atajosWrap, pie);
 
+    const raizPanel = panel.elemento || panel.cuerpo.parentElement;
+
     const botonBarra = M.boton({
       etiqueta: "💱 Divisas",
       titulo: "Conversor COP ⇄ USD actualizado en tiempo real",
       alPulsar() {
-        const abriendo = panel.elemento.hidden;
+        const abriendo = raizPanel ? raizPanel.hidden : true;
         panel.alternar();
         if (abriendo) {
           M.emitir("pose:mostrar", { id: "cuentas", ms: 3400 });
