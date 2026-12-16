@@ -31,3 +31,15 @@ prueba("contarCargadas cuenta sólo imágenes válidas en data URL", () => {
     2
   );
 });
+
+prueba("normalizarSecuencia valida poses conocidas y feliz con duraciones seguras", () => {
+  const r = reglasDe("poses");
+  const s = r.normalizarSecuencia([
+    { id: "feliz", ms: 700 },
+    { id: "inexistente", ms: 1000 },
+    { id: "celebrar", ms: 3000 },
+  ]);
+  igual(s.length, 2);
+  igual(s[0].id, "feliz");
+  igual(s[1].id, "celebrar");
+});
