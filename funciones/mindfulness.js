@@ -12,7 +12,7 @@ Mascota.agregarFuncion({
   nombre: "mindfulness",
 
   reglas: {
-    FRECUENCIAS_MIN: [0, 20, 30, 45, 60],
+    FRECUENCIAS_MIN: [0, 10, 15, 20, 30, 45, 60],
 
     ESTADOS_ANIMO: [
       { id: "calma", icono: "😌", etiqueta: "En calma", consejo: "Aprovecha esta serenidad para avanzar en tu prioridad #1 sin apuro." },
@@ -29,19 +29,29 @@ Mascota.agregarFuncion({
         "Deja el piloto automático por 10 segundos: escucha los sonidos a tu alrededor.",
         "Respira lento como las olas del mar: inhala calma, exhala prisa.",
         "Tus ojos merecen un descanso: mira algo lejos por 20 segundos y parpadea.",
+        "💧 Pausa consciente: toma un sorbo de agua y nota cómo se siente tu cuerpo ahora.",
+        "Estira el cuello suavemente hacia un lado y luego al otro. Estás presente.",
       ],
       saludMental: [
+        "💙 Check-in rápido: ¿cómo está tu mente ahorita? No tienes que poder con todo hoy.",
         "Avanzar despacio sigue siendo avanzar. No tienes que resolver toda la semana hoy.",
         "Descansar no es perder el tiempo: es recargar energía para pensar con claridad.",
         "Si la cabeza va a mil, elige un solo paso pequeño. Lo demás puede esperar.",
         "Tu valor no depende de cuántas tareas taches hoy. Cuídate primero.",
-        "Está bien pedir ayuda o decir que hoy necesitas ir más suave.",
+        "Está bien decir «basta por hoy», pedir ayuda o bajar el ritmo cuando lo necesitas.",
+        "Suéltate un poco la exigencia: lo hecho con calma vale más que lo hecho con angustia.",
       ],
       gratitud: [
         "🙏 Pausa de gratitud: piensa en una cosa pequeña que hoy te haya hecho bien.",
         "¿A quién o por qué podrías agradecer hoy? Anótalo en tu diario de gratitud.",
         "Agradecer entrena la mente para ver lo bueno incluso en días movidos.",
         "Mira algo bueno que ya lograste esta semana y date las gracias por tu esfuerzo.",
+        "✨ Regálate 10 segundos para agradecerle a tu cuerpo por acompañarte hoy.",
+      ],
+      noche: [
+        "🌙 Ya es de noche: si puedes, baja el ritmo y prepara tu mente para descansar.",
+        "🌙 Has hecho suficiente por hoy. Suelta los pendientes y regálate calma esta noche.",
+        "🙏 Antes de cerrar el día, piensa en 1 momento bueno de hoy y agradécelo.",
       ],
     },
 
@@ -109,22 +119,37 @@ Mascota.agregarFuncion({
       return this.ESTADOS_ANIMO.find((e) => e.id === id) || null;
     },
 
-    todasLasFrases() {
-      return [
+    todasLasFrases(hora = 12) {
+      const base = [
         ...this.FRASES.presencia.map((texto) => ({ categoria: "presencia", texto })),
         ...this.FRASES.saludMental.map((texto) => ({ categoria: "saludMental", texto })),
         ...this.FRASES.gratitud.map((texto) => ({ categoria: "gratitud", texto })),
       ];
+      if (hora >= 20 || hora < 6) {
+        base.push(...this.FRASES.noche.map((texto) => ({ categoria: "noche", texto })));
+      }
+      return base;
     },
 
-    elegirFrase(categoria = "todas", ultima = null, azar = Math.random) {
+    elegirFrase(categoria = "todas", ultima = null, azar = Math.random, hora = new Date().getHours()) {
       const lista = categoria === "todas" || !this.FRASES[categoria]
-        ? this.todasLasFrases()
+        ? this.todasLasFrases(hora)
         : this.FRASES[categoria].map((texto) => ({ categoria, texto }));
       if (!lista.length) return null;
       const opciones = lista.filter((item) => item.texto !== ultima);
       const fuente = opciones.length ? opciones : lista;
       return fuente[Math.floor(azar() * fuente.length) % fuente.length];
+    },
+
+    debeEmitirRecordatorio({ proximoMs, ahora, frecuenciaMin, concentrada = false, durmioAMano = false } = {}) {
+      if (!frecuenciaMin || frecuenciaMin <= 0) return false;
+      if (concentrada || durmioAMano) return false;
+      return Number.isFinite(proximoMs) && Number.isFinite(ahora) && ahora >= proximoMs;
+    },
+
+    minutosRestantes(proximoMs, ahora) {
+      if (!Number.isFinite(proximoMs) || !Number.isFinite(ahora)) return 0;
+      return Math.max(1, Math.ceil((proximoMs - ahora) / (60 * 1000)));
     },
 
     crearGratitud(texto, ahora = Date.now()) {
@@ -168,13 +193,16 @@ Mascota.agregarFuncion({
   },
 
   iniciar(M, reglas) {
-    let frecuenciaMin = Number(M.leer("mindfulness-frecuencia", 30));
-    if (!reglas.FRECUENCIAS_MIN.includes(frecuenciaMin)) frecuenciaMin = 30;
+    let frecuenciaMin = Number(M.leer("mindfulness-frecuencia", 15));
+    if (!reglas.FRECUENCIAS_MIN.includes(frecuenciaMin)) frecuenciaMin = 15;
+    let modoAtento = M.leer("mindfulness-atento", true);
+    let durmioAMano = false;
+    let proximoAvisoMs = frecuenciaMin > 0 ? Date.now() + frecuenciaMin * 60 * 1000 : null;
     let gratitudes = Array.isArray(M.leer("mindfulness-gratitudes", [])) ? M.leer("mindfulness-gratitudes", []) : [];
     let rituales = M.leer("mindfulness-rituales", {}) || {};
     let pestana = "presencia";
     let ultimaFrase = null;
-    let temporizadorRecordatorio = null;
+    let intervaloRecordatorio = null;
     let intervaloResp = null;
     let segundosResp = 0;
     const DURACION_RESP_S = 56; // 4 ciclos completos de 14s
@@ -287,11 +315,13 @@ Mascota.agregarFuncion({
     tarjGuiados.append(filaEj, cajaPaso);
 
     const tarjFrases = crear("div", { className: "tarjeta" });
-    tarjFrases.append(crear("h3", { textContent: "💬 Recordatorios de aquí y ahora" }));
+    tarjFrases.append(crear("h3", { textContent: "💙 Guardián de salud mental y aquí y ahora" }));
     const filaFrec = crear("div", { className: "fila" });
     const selectFrec = crear("select");
     selectFrec.setAttribute("aria-label", "Frecuencia de recordatorios de mindfulness");
     for (const [val, txt] of [
+      ["10", "Cada 10 minutos"],
+      ["15", "Cada 15 minutos"],
       ["20", "Cada 20 minutos"],
       ["30", "Cada 30 minutos"],
       ["45", "Cada 45 minutos"],
@@ -303,11 +333,16 @@ Mascota.agregarFuncion({
     selectFrec.value = String(frecuenciaMin);
     const btnFraseAhora = crear("button", { type: "button", textContent: "✨ Frase ahora" });
     filaFrec.append(selectFrec, btnFraseAhora);
-    const notaFrases = crear("p", {
-      className: "nota",
-      textContent: "Sharkie respeta tu Pomodoro y tu descanso: sólo te recuerda volver al presente cuando estás disponible.",
-    });
-    tarjFrases.append(filaFrec, notaFrases);
+
+    const checkAtento = crear("input", { type: "checkbox", checked: Boolean(modoAtento) });
+    const labelAtento = crear("label", { className: "nota" });
+    labelAtento.style.display = "flex";
+    labelAtento.style.alignItems = "center";
+    labelAtento.style.gap = "6px";
+    labelAtento.append(checkAtento, "Mantener a Sharkie despierto y pendiente de mí (no se duerme solo)");
+
+    const estadoProximo = crear("p", { className: "nota" });
+    tarjFrases.append(filaFrec, labelAtento, estadoProximo);
     vistas.presencia.append(tarjPausaPomo, tarjResp, tarjGuiados, tarjFrases);
 
     // ── Pestaña 2: Diario de gratitud ───────────────────────────────────────
@@ -404,24 +439,114 @@ Mascota.agregarFuncion({
       }
     }
 
-    function decirFraseMindfulness(categoria = "todas") {
+    function actualizarEstadoProximo() {
+      if (!frecuenciaMin || frecuenciaMin <= 0) {
+        estadoProximo.textContent = "Recordatorios automáticos pausados. Usa «✨ Frase ahora» cuando quieras.";
+        return;
+      }
+      if (durmioAMano) {
+        estadoProximo.textContent = "Sharkie está durmiendo porque lo pusiste a descansar. Despiértalo para reanudar.";
+        return;
+      }
+      const mins = reglas.minutosRestantes(proximoAvisoMs, Date.now());
+      estadoProximo.textContent = `⏰ Próximo mensaje de bienestar en ~${mins} min (respeta tu Pomodoro).`;
+    }
+
+    function decirFraseMindfulness(categoria = "todas", conSonido = false) {
       const f = reglas.elegirFrase(categoria, ultimaFrase);
       if (!f) return;
       ultimaFrase = f.texto;
-      M.decir(f.texto, { ms: 8500 });
+      // Si se quedó dormido solo por inactividad, despierta suavemente para cuidarte.
+      if (M.estaDormida() && !durmioAMano) M.despertar({ silencioso: true });
+      if (conSonido) M.sonar("toque");
+      M.decir(f.texto, { ms: 12000 });
       M.emitir("mindfulness:pausa", f);
     }
 
-    function programarRecordatorio() {
-      clearInterval(temporizadorRecordatorio);
-      temporizadorRecordatorio = null;
-      if (!frecuenciaMin || frecuenciaMin <= 0) return;
-      temporizadorRecordatorio = setInterval(() => {
-        const visible = !document.hidden || document.body.classList.contains("mascota-flotando");
-        if (!visible || M.estaDormida() || M.elemento.classList.contains("esta-concentrada")) return;
-        decirFraseMindfulness("todas");
-      }, frecuenciaMin * 60 * 1000);
+    function revisarRecordatorio() {
+      if (!frecuenciaMin || frecuenciaMin <= 0) {
+        actualizarEstadoProximo();
+        return;
+      }
+      const ahora = Date.now();
+      if (!Number.isFinite(proximoAvisoMs)) {
+        proximoAvisoMs = ahora + frecuenciaMin * 60 * 1000;
+      }
+      const concentrada = M.elemento.classList.contains("esta-concentrada");
+      if (reglas.debeEmitirRecordatorio({ proximoMs: proximoAvisoMs, ahora, frecuenciaMin, concentrada, durmioAMano })) {
+        proximoAvisoMs = ahora + frecuenciaMin * 60 * 1000;
+        decirFraseMindfulness("todas", true);
+      }
+      actualizarEstadoProximo();
     }
+
+    function programarRecordatorio() {
+      clearInterval(intervaloRecordatorio);
+      intervaloRecordatorio = null;
+      if (!frecuenciaMin || frecuenciaMin <= 0) {
+        proximoAvisoMs = null;
+        actualizarEstadoProximo();
+        return;
+      }
+      proximoAvisoMs = Date.now() + frecuenciaMin * 60 * 1000;
+      actualizarEstadoProximo();
+      // Revisión cada 15s por hora real (no se atrasa ni se pierde si cambias de app).
+      intervaloRecordatorio = setInterval(() => {
+        // Si el modo atento está activo y no lo dormiste a mano, evita el sueño automático por inactividad.
+        if (modoAtento && !durmioAMano && !M.estaDormida()) {
+          try {
+            document.dispatchEvent(new Event("pointermove"));
+          } catch (e) {}
+        }
+        revisarRecordatorio();
+      }, 15000);
+    }
+
+    // Distinguir si la persona pulsó el botón Dormir a mano vs sueño automático por inactividad.
+    const barra = document.getElementById("barra");
+    if (barra) {
+      barra.addEventListener("click", (e) => {
+        const btn = e.target && e.target.closest && e.target.closest("button");
+        if (btn && /Dormir/i.test(btn.textContent || "")) durmioAMano = true;
+      }, true);
+    }
+
+    M.en("duerme", () => {
+      // Si el modo atento está activo y NO lo dormiste a mano, lo mantenemos despierto y pendiente.
+      if (modoAtento && !durmioAMano) {
+        setTimeout(() => {
+          if (M.estaDormida() && modoAtento && !durmioAMano) {
+            M.despertar({ silencioso: true });
+          }
+        }, 120);
+      }
+      actualizarEstadoProximo();
+    });
+
+    M.en("despierta", () => {
+      durmioAMano = false;
+      actualizarEstadoProximo();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) revisarRecordatorio();
+    });
+
+    checkAtento.addEventListener("change", () => {
+      modoAtento = checkAtento.checked;
+      M.guardar("mindfulness-atento", modoAtento);
+      if (modoAtento && M.estaDormida()) {
+        durmioAMano = false;
+        M.despertar({ silencioso: true });
+      }
+      M.decir(
+        modoAtento
+          ? "💙 ¡Listo! Me quedo despierto y pendiente de tu bienestar."
+          : "Vale, si no me usas un rato tomaré una siesta.",
+        { ms: 5000 }
+      );
+      actualizarEstadoProximo();
+    });
 
     function detenerRespiracion(completada = false) {
       clearInterval(intervaloResp);
