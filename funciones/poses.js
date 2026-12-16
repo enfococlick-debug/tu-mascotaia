@@ -40,8 +40,8 @@ Mascota.agregarFuncion({
         ["celebrar", /\b(celebr\w*|fiesta|terminaste|lograste|exito|caballito|felicidades|pomodoro)\b/],
         ["playa", /\b(playa|mar|olas?|mojito|surf\w*|descans\w*|vacacion\w*|arena)\b/],
         ["moto", /\b(moto|cita|reunion|alarma|recordatorio|arranca\w*|paseo|salir)\b/],
-        ["cuentas", /\b(cuentas?|calcul\w*|presupuesto|dinero|gastos?|factura\w*|numeros?|excel|finanzas)\b/],
-        ["diseno", /\b(disen\w*|color\w*|logo|dibuj\w*|paleta|creativ\w*|imagen|sticker\w*|interfaz)\b/],
+        ["cuentas", /\b(cuentas?|calcul\w*|presupuesto|dinero|gastos?|factura\w*|numeros?|excel|finanzas|dolar\w*|peso\w*|trm|bitcoin|btc|accion\w*|mercado\w*)\b/],
+        ["diseno", /\b(disen\w*|color\w*|logo|dibuj\w*|paleta|creativ\w*|imagen|sticker\w*|interfaz|boxe\w*|gym|entrena\w*|fuerza|energia|animo)\b/],
         ["ia", /\b(ia|inteligencia artificial|groq|codigo|program\w*|prompt|laptop|computador)\b/],
       ];
       for (const [id, re] of patrones) {
@@ -91,29 +91,89 @@ Mascota.agregarFuncion({
 
     const estilo = document.createElement("style");
     estilo.textContent = `
-      /* Profundidad 3D real y sombra de contacto suave bajo Sharkie */
+      /* Profundidad 3D real y sombra de contacto viva bajo Sharkie */
       .mascota {
-        perspective: 720px;
+        perspective: 760px;
       }
       .mascota .dibujo {
         transform-style: preserve-3d;
         will-change: transform, filter;
+        transition: filter 0.3s ease;
       }
       .mascota::after {
         content: "";
         position: absolute;
         left: 50%;
-        bottom: -4px;
-        width: 68%;
-        height: 16px;
+        bottom: -5px;
+        width: 64%;
+        height: 15px;
         transform: translateX(-50%);
         border-radius: 50%;
-        background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.12) 50%, transparent 76%);
+        background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.36) 0%, rgba(0, 0, 0, 0.12) 52%, transparent 76%);
         pointer-events: none;
         z-index: -1;
         transition: transform 0.35s ease, opacity 0.35s ease;
       }
-      .mascota.esta-arrastrada::after { opacity: 0.18; transform: translateX(-50%) scale(0.72); }
+
+      /* Flotado orgánico 3D continuo cuando Sharkie está despierto y libre (nunca estático) */
+      .mascota:not(.esta-dormida):not(.esta-arrastrada):not(.esta-feliz):not(.tiene-pose-extra):not(.vida-saludo):not(.vida-curioso):not(.vida-nado):not(.vida-aterrizaje) .dibujo {
+        animation: nado-vivo-3d 4.8s ease-in-out infinite !important;
+      }
+      .mascota:not(.esta-dormida):not(.esta-arrastrada):not(.tiene-pose-extra)::after {
+        animation: sombra-nado 4.8s ease-in-out infinite;
+      }
+      @keyframes nado-vivo-3d {
+        0%, 100% { transform: translateY(0px) rotateY(0deg) rotateZ(0deg) scale(1, 1); filter: drop-shadow(0 8px 14px rgba(0,0,0,0.22)); }
+        25%      { transform: translateY(-5px) rotateY(5deg) rotateZ(-1.4deg) scale(1.01, 0.99); filter: drop-shadow(0 13px 18px rgba(14,165,233,0.18)); }
+        50%      { transform: translateY(-2px) rotateY(-4deg) rotateZ(1.1deg) scale(0.995, 1.01); filter: drop-shadow(0 10px 15px rgba(0,0,0,0.2)); }
+        75%      { transform: translateY(-6px) rotateY(3deg) rotateZ(-0.9deg) scale(1.008, 0.992); filter: drop-shadow(0 14px 20px rgba(56,189,248,0.2)); }
+      }
+      @keyframes sombra-nado {
+        0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.92; }
+        25%, 75% { transform: translateX(-50%) scale(0.86); opacity: 0.68; }
+        50%      { transform: translateX(-50%) scale(0.94); opacity: 0.82; }
+      }
+
+      /* Reacción viva al pasar el cursor sobre Sharkie */
+      .mascota:not(.esta-dormida):not(.esta-arrastrada):hover .dibujo {
+        filter: drop-shadow(0 12px 22px rgba(56, 189, 248, 0.36));
+      }
+
+      /* Micro-animaciones expresivas sobre su pose base */
+      .mascota.vida-saludo .dibujo { animation: vida-saludo-3d 1.15s cubic-bezier(.22,1,.36,1) !important; }
+      .mascota.vida-curioso .dibujo { animation: vida-curioso-3d 1.85s ease-in-out !important; }
+      .mascota.vida-nado .dibujo { animation: vida-nado-3d 1.75s cubic-bezier(.4,0,.2,1) !important; }
+      .mascota.vida-aterrizaje .dibujo { animation: vida-aterrizaje-3d 0.72s cubic-bezier(.22,1,.36,1) !important; }
+
+      @keyframes vida-saludo-3d {
+        0%   { transform: translateY(0) scale(1, 1) rotateZ(0deg); }
+        18%  { transform: translateY(3px) scale(1.06, 0.93) rotateZ(2deg); }
+        42%  { transform: translateY(-11px) scale(0.96, 1.05) rotateY(12deg) rotateZ(-5deg); filter: drop-shadow(0 16px 22px rgba(56,189,248,0.34)); }
+        62%  { transform: translateY(-6px) scale(1.01, 0.99) rotateY(-10deg) rotateZ(4deg); }
+        80%  { transform: translateY(-10px) scale(0.98, 1.03) rotateY(8deg) rotateZ(-3deg); }
+        100% { transform: translateY(0) scale(1, 1) rotateZ(0deg); }
+      }
+      @keyframes vida-curioso-3d {
+        0%, 100% { transform: translateY(0) rotateY(0deg) rotateZ(0deg); }
+        25%      { transform: translateY(-3px) rotateY(16deg) rotateZ(-6deg) scale(1.03); }
+        58%      { transform: translateY(-4px) rotateY(14deg) rotateZ(-4deg) scale(1.03); }
+        80%      { transform: translateY(-1px) rotateY(-6deg) rotateZ(2deg) scale(1.01); }
+      }
+      @keyframes vida-nado-3d {
+        0%, 100% { transform: translate(0, 0) rotateY(0deg) rotateZ(0deg); }
+        25%      { transform: translate(-8px, -7px) rotateY(14deg) rotateZ(-4deg) scale(1.02, 0.98); }
+        55%      { transform: translate(6px, -4px) rotateY(-12deg) rotateZ(4deg) scale(0.98, 1.02); }
+        80%      { transform: translate(-3px, -6px) rotateY(8deg) rotateZ(-2deg); }
+      }
+      @keyframes vida-aterrizaje-3d {
+        0%   { transform: translateY(-10px) scale(0.94, 1.08); }
+        34%  { transform: translateY(5px) scale(1.12, 0.86); }
+        62%  { transform: translateY(-5px) scale(0.97, 1.04); }
+        82%  { transform: translateY(2px) scale(1.03, 0.97); }
+        100% { transform: translateY(0) scale(1, 1); }
+      }
+
+      .mascota.esta-arrastrada::after { opacity: 0.18; transform: translateX(-50%) scale(0.72); animation: none; }
       .mascota.tiene-pose-extra.pose-salto::after { animation: sombra-salto 1.35s cubic-bezier(.22,1,.36,1) infinite; }
       .mascota.tiene-pose-extra.pose-caballito::after { animation: sombra-caballito 1.4s ease-in-out infinite; }
 
@@ -191,29 +251,32 @@ Mascota.agregarFuncion({
         0%, 100% { transform: translateY(0) rotateY(-9deg) rotateZ(-2.5deg); filter: drop-shadow(0 10px 18px rgba(45,212,191,0.22)); }
         50% { transform: translateY(-7px) rotateY(9deg) rotateZ(2.5deg); filter: drop-shadow(0 14px 22px rgba(56,189,248,0.28)); }
       }
-      /* Pensar cuentas: giro sutil 3D de cabeza */
+      /* Finanzas / cuentas (tablet gráfica verde): asentimiento inteligente + brillo esmeralda */
       @keyframes pose-pensar-3d {
-        0%, 100% { transform: rotateY(-7deg) rotateZ(-2deg); }
-        50% { transform: rotateY(8deg) rotateZ(2.5deg) translateY(-3px); }
+        0%, 100% { transform: translateY(0) rotateY(7deg) rotateZ(1.5deg); filter: drop-shadow(0 10px 18px rgba(16,185,129,0.22)); }
+        50% { transform: translateY(-5px) rotateY(-8deg) rotateZ(-2deg); filter: drop-shadow(0 14px 22px rgba(52,211,153,0.34)); }
       }
-      /* Diseñar: ritmo creativo elástico */
+      /* Boxeo / energía pro: combo 1-2 dinámico hacia adentro con esquive 3D */
       @keyframes pose-crear-3d {
-        0%, 100% { transform: translateY(0) rotateY(-5deg) scale(1, 1); }
-        45% { transform: translateY(-5px) rotateY(7deg) rotateZ(-2deg) scale(0.99, 1.02); }
+        0%, 100% { transform: translate(0, 0) rotateY(0deg) rotateZ(0deg) scale(1, 1); filter: drop-shadow(0 8px 14px rgba(0,0,0,0.24)); }
+        20% { transform: translate(-8px, -3px) rotateY(15deg) rotateZ(-4deg) scale(1.04, 0.97); filter: drop-shadow(0 12px 20px rgba(239,68,68,0.3)); }
+        42% { transform: translate(4px, 2px) rotateY(-9deg) rotateZ(3deg) scale(0.98, 1.02); }
+        64% { transform: translate(-10px, -6px) rotateY(18deg) rotateZ(-5deg) scale(1.05, 0.96); filter: drop-shadow(0 14px 24px rgba(248,113,113,0.38)); }
+        82% { transform: translate(2px, 0) rotateY(-4deg) rotateZ(1deg) scale(1, 1); }
       }
-      /* Laptop IA: impulso suave concentrado */
+      /* Laptop IA: tecleo rítmico con halo azul-índigo */
       @keyframes pose-teclear-3d {
-        0%, 100% { transform: translateY(0) rotateX(0deg) scale(1, 1); filter: drop-shadow(0 8px 16px rgba(56,189,248,0.22)); }
-        50% { transform: translateY(-3px) rotateX(5deg) scale(1.015, 0.985); filter: drop-shadow(0 10px 20px rgba(129,140,248,0.32)); }
+        0%, 100% { transform: translateY(0) rotateX(0deg) scale(1, 1); filter: drop-shadow(0 8px 16px rgba(56,189,248,0.24)); }
+        50% { transform: translateY(-4px) rotateX(6deg) scale(1.02, 0.985); filter: drop-shadow(0 12px 22px rgba(129,140,248,0.38)); }
       }
-      /* Caballito en moto: anticipación -> elevación con profundidad 3D -> aterrizaje amortiguado */
+      /* Trofeo dorado y medalla: elevación triunfal con aura dorada */
       @keyframes pose-caballito-3d {
-        0%   { transform: translateY(0) rotateY(0deg) rotateZ(0deg) scale(1, 1); filter: drop-shadow(0 8px 14px rgba(0,0,0,0.26)); }
-        18%  { transform: translateY(3px) rotateY(-4deg) rotateZ(2deg) scale(1.04, 0.95); }
-        48%  { transform: translateY(-14px) rotateY(-12deg) rotateZ(-9deg) scale(0.98, 1.03); filter: drop-shadow(0 18px 22px rgba(251,191,36,0.3)); }
-        74%  { transform: translateY(-8px) rotateY(-8deg) rotateZ(-6deg) scale(1, 1.01); }
-        90%  { transform: translateY(2px) rotateY(2deg) rotateZ(1deg) scale(1.03, 0.97); }
-        100% { transform: translateY(0) rotateY(0deg) rotateZ(0deg) scale(1, 1); filter: drop-shadow(0 8px 14px rgba(0,0,0,0.26)); }
+        0%   { transform: translateY(0) rotateY(0deg) rotateZ(0deg) scale(1, 1); filter: drop-shadow(0 8px 16px rgba(251,191,36,0.24)); }
+        18%  { transform: translateY(3px) rotateY(5deg) rotateZ(-2deg) scale(1.05, 0.94); }
+        48%  { transform: translateY(-15px) rotateY(12deg) rotateZ(5deg) scale(0.98, 1.04); filter: drop-shadow(0 18px 28px rgba(251,191,36,0.48)); }
+        74%  { transform: translateY(-9px) rotateY(-8deg) rotateZ(-3deg) scale(1.01, 1.01); filter: drop-shadow(0 16px 24px rgba(245,158,11,0.36)); }
+        90%  { transform: translateY(2px) rotateY(-2deg) rotateZ(1deg) scale(1.03, 0.97); }
+        100% { transform: translateY(0) rotateY(0deg) rotateZ(0deg) scale(1, 1); filter: drop-shadow(0 8px 16px rgba(251,191,36,0.24)); }
       }
 
       .poses .nota { font-size: .85rem; color: var(--tinta-suave); margin: .35rem 0; }
@@ -462,15 +525,40 @@ Mascota.agregarFuncion({
       programarEspontanea();
     });
 
+    // ── Micro-animaciones de vida (saludo, curiosidad, nado, aterrizaje) ────
+    const CLASES_VIDA = ["vida-saludo", "vida-curioso", "vida-nado", "vida-aterrizaje"];
+    let timerVida = null;
+    function reproducirVida(clase, ms = 1400) {
+      if (M.estaDormida() || M.elemento.classList.contains("esta-arrastrada") || M.elemento.classList.contains("tiene-pose-extra")) return;
+      clearTimeout(timerVida);
+      M.elemento.classList.remove(...CLASES_VIDA);
+      void M.elemento.offsetWidth;
+      M.elemento.classList.add(clase);
+      timerVida = setTimeout(() => M.elemento.classList.remove(clase), ms);
+    }
+
+    // Aterrizaje elástico 3D cuando sueltas a Sharkie después de arrastrarlo
+    let veniaArrastrando = false;
+    M.elemento.addEventListener("pointermove", () => {
+      if (M.elemento.classList.contains("esta-arrastrada")) veniaArrastrando = true;
+    }, { passive: true });
+    window.addEventListener("pointerup", () => {
+      if (veniaArrastrando) {
+        veniaArrastrando = false;
+        setTimeout(() => reproducirVida("vida-aterrizaje", 760), 40);
+      }
+    }, { passive: true });
+
     // ── Disparadores automáticos ────────────────────────────────────────────
-    M.en("pomodoro:fin", () => reproducirSecuencia([{ id: "feliz", ms: 900 }, { id: "celebrar", ms: 3800 }]));
+    M.en("pomodoro:inicio", () => mostrarPose("diseno", 2800));
+    M.en("pomodoro:fin", () => reproducirSecuencia([{ id: "feliz", ms: 900 }, { id: "celebrar", ms: 4200 }]));
     M.en("agenda:alarma", () => mostrarPose("moto", 7000));
-    M.en("agenda:hecha", () => reproducirSecuencia([{ id: "feliz", ms: 700 }, { id: "salto", ms: 1600 }, { id: "moto", ms: 1500 }]));
+    M.en("agenda:hecha", () => reproducirSecuencia([{ id: "feliz", ms: 700 }, { id: "salto", ms: 1600 }, { id: "celebrar", ms: 2000 }]));
     M.en("agenda:nueva", () => mostrarPose("moto", 2800));
-    M.en("checklist:hecha", () => reproducirSecuencia([{ id: "feliz", ms: 650 }, { id: "salto", ms: 1450 }]));
-    M.en("checklist:todasHechas", () => reproducirSecuencia([{ id: "feliz", ms: 750 }, { id: "moto", ms: 1100 }, { id: "celebrar", ms: 3400 }]));
+    M.en("checklist:hecha", () => reproducirSecuencia([{ id: "feliz", ms: 650 }, { id: "celebrar", ms: 2100 }]));
+    M.en("checklist:todasHechas", () => reproducirSecuencia([{ id: "feliz", ms: 750 }, { id: "salto", ms: 1300 }, { id: "celebrar", ms: 3800 }]));
     M.en("mindfulness:pausa", () => mostrarPose("playa", 4500));
-    M.en("mindfulness:gratitud", () => reproducirSecuencia([{ id: "feliz", ms: 900 }, { id: "playa", ms: 2400 }]));
+    M.en("mindfulness:gratitud", () => reproducirSecuencia([{ id: "feliz", ms: 900 }, { id: "playa", ms: 2600 }]));
     M.en("pose:mostrar", (dato) => dato && mostrarPose(dato.id, dato.ms));
     M.en("pose:secuencia", (pasos) => reproducirSecuencia(pasos));
     M.en("pose:aleatoria", () => {
@@ -494,10 +582,20 @@ Mascota.agregarFuncion({
       if (id) mostrarPose(id);
     });
 
-    // Doble toque rápido → su manía (salto hacia atrás, sticker #8).
+    // Toques interactivos variados: doble toque → salto atrás; cada 3 toques → mini pose sorpresa 3D
+    let contadorToques = 0;
+    const SORPRESAS_TOQUE = ["diseno", "celebrar", "playa", "moto", "agua"];
     M.en("toque", () => {
       const ahora = Date.now();
-      if (ahora - ultimoToque < 1200) mostrarPose("salto", 2800);
+      contadorToques += 1;
+      if (ahora - ultimoToque < 1200) {
+        mostrarPose("salto", 2900);
+      } else if (contadorToques % 3 === 0) {
+        const sorpresa = SORPRESAS_TOQUE[Math.floor(contadorToques / 3) % SORPRESAS_TOQUE.length];
+        mostrarPose(sorpresa, 2600);
+      } else {
+        reproducirVida(contadorToques % 2 === 0 ? "vida-saludo" : "vida-nado", 1450);
+      }
       ultimoToque = ahora;
     });
 
@@ -515,23 +613,35 @@ Mascota.agregarFuncion({
       }).observe(listaChat, { childList: true });
     }
 
-    // Poses espontáneas cada 2 a 4 minutos si está despierta y libre.
+    // Momentos vivos espontáneos cada 35 a 75 s: alterna micro-gestos 3D y sus 8 poses dinámicas
+    let turnoVida = 0;
+    const MICRO_GESTOS = [
+      ["vida-curioso", 1900],
+      ["vida-nado", 1800],
+      ["vida-saludo", 1250],
+    ];
     function programarEspontanea() {
       clearTimeout(temporizadorOcio);
       if (!espontaneas) return;
-      const espera = Math.round((120 + Math.random() * 120) * 1000);
+      const espera = Math.round((35 + Math.random() * 40) * 1000);
       temporizadorOcio = setTimeout(() => {
         const disponibles = reglas.POSES.map((p) => p.id).filter((id) => Boolean(extras[id]));
         const visible = !document.hidden || document.body.classList.contains("mascota-flotando");
         if (
-          disponibles.length &&
           visible &&
           !M.estaDormida() &&
           !M.elemento.classList.contains("esta-concentrada") &&
-          !M.elemento.classList.contains("tiene-pose-extra")
+          !M.elemento.classList.contains("tiene-pose-extra") &&
+          !M.elemento.classList.contains("esta-arrastrada")
         ) {
-          const elegida = reglas.poseAleatoria(disponibles, ultimaPose);
-          if (elegida) mostrarPose(elegida, 4200);
+          turnoVida += 1;
+          if (turnoVida % 2 === 1 || !disponibles.length) {
+            const [cls, ms] = MICRO_GESTOS[turnoVida % MICRO_GESTOS.length];
+            reproducirVida(cls, ms);
+          } else {
+            const elegida = reglas.poseAleatoria(disponibles, ultimaPose);
+            if (elegida) mostrarPose(elegida, 4400);
+          }
         }
         programarEspontanea();
       }, espera);
@@ -539,5 +649,7 @@ Mascota.agregarFuncion({
 
     pintarPanel();
     programarEspontanea();
+    // Saludo vivo de bienvenida apenas aparece Sharkie
+    setTimeout(() => reproducirVida("vida-saludo", 1250), 900);
   },
 });
