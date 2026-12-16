@@ -326,11 +326,14 @@ Mascota.agregarFuncion({
     filaBotones.append(btnCargar, btnQuitar, inputHoja);
     panel.cuerpo.append(estadoTexto, filaBotones, labelEsp, cuadricula);
 
-    M.boton({
+    // Las 15 poses 3D siguen activas automáticamente en reacciones, premios y charlas,
+    // pero mantenemos su botón oculto en la barra para dejar el menú limpio.
+    const btnPoses = M.boton({
       etiqueta: "🦈 Poses",
       titulo: "Stickers 8 a 15 animados",
       alPulsar: () => panel.alternar(),
     });
+    btnPoses.hidden = true;
 
     function pintarPanel() {
       const total = reglas.contarCargadas(extras);
