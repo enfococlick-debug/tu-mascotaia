@@ -37,3 +37,12 @@ prueba("pasoEjercicio recorre los 5 pasos de anclaje 5-4-3-2-1 y escaneo corpora
   igual(r.pasoEjercicio("anclaje", 9), null);
   verdadero(typeof r.sugerirPausaPomodoro(() => 0) === "string", "debe sugerir pausa post-pomodoro");
 });
+
+prueba("debeEmitirRecordatorio respeta hora real, pomodoro y sueño manual", () => {
+  const r = reglasDe("mindfulness");
+  igual(r.debeEmitirRecordatorio({ proximoMs: 1000, ahora: 1000, frecuenciaMin: 15 }), true);
+  igual(r.debeEmitirRecordatorio({ proximoMs: 2000, ahora: 1000, frecuenciaMin: 15 }), false);
+  igual(r.debeEmitirRecordatorio({ proximoMs: 1000, ahora: 5000, frecuenciaMin: 15, concentrada: true }), false);
+  igual(r.debeEmitirRecordatorio({ proximoMs: 1000, ahora: 5000, frecuenciaMin: 15, durmioAMano: true }), false);
+  igual(r.debeEmitirRecordatorio({ proximoMs: 1000, ahora: 5000, frecuenciaMin: 0 }), false);
+});
