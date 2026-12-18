@@ -38,6 +38,7 @@ Mascota.agregarFuncion({
       recetas: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
       divisas: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
       mercados: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+      noticias: '<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/>',
       traducir: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
       poses: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
     };
@@ -57,6 +58,7 @@ Mascota.agregarFuncion({
       { clase: "recetas-panel", ico: "recetas", pa: "#a3e635", pa2: "#22c55e", tag: "Chef" },
       { clase: "divisas", ico: "divisas", pa: "#10b981", pa2: "#0ea5e9", tag: "En vivo" },
       { clase: "mercados", ico: "mercados", pa: "#f59e0b", pa2: "#34d399", tag: "En vivo" },
+      { clase: "noticias-panel", ico: "noticias", pa: "#a855f7", pa2: "#38bdf8", tag: "Diario" },
     ];
 
     const ESTILO = document.createElement("style");
@@ -822,6 +824,7 @@ Mascota.agregarFuncion({
       if (/Recetas/i.test(t)) return { ico: "recetas", lbl: "Recetas", color: "#a3e635", badge };
       if (/Divisas/i.test(t)) return { ico: "divisas", lbl: "Divisas", color: "#10b981", badge };
       if (/Mercados/i.test(t)) return { ico: "mercados", lbl: "Mercados", color: "#f59e0b", badge };
+      if (/IA News|Noticias/i.test(t)) return { ico: "noticias", lbl: "IA News", color: "#a855f7", badge };
       if (/Calma/i.test(t)) return { ico: "calma", lbl: "Calma", color: "#2dd4bf", badge };
       if (/Premiar/i.test(t)) return { ico: "premiar", lbl: "Premiar", color: "#fbbf24", badge };
       if (/Cita ahora/i.test(t)) return { ico: "agenda", lbl: "¡Cita!", color: "#f87171", badge: "!", cat: "alerta" };
