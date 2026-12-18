@@ -1,18 +1,21 @@
 /*
- * Noticias de Inteligencia Artificial en vivo + Resumen Diario (funciones/noticias.js).
+ * Noticias de Inteligencia Artificial en vivo 100% en español + Resumen Diario
+ * (funciones/noticias.js).
  *
- * - Consulta en tiempo real 5 fuentes públicas HTTPS con CORS abierto (sin clave API):
- *   1) Xataka IA (Español)
- *   2) Genbeta IA (Español)
- *   3) TechCrunch AI (Global)
- *   4) The Verge AI (Global)
- *   5) Hacker News AI (Tendencias tech en tiempo real)
- * - Se actualiza automáticamente cada 20 minutos mientras está abierto.
- * - Genera automáticamente un Resumen Diario cada día (y guarda historial de 7 días):
- *   usa tu clave de Groq (si está configurada en Chat IA) para redactar un briefing
- *   en español con la voz de Sharkie, o construye un resumen inteligente local sin clave.
- * - Incluye lectura en voz alta (🔊 Escuchar), copia rápida, filtros por idioma/fuente
- *   y aviso diario proactivo de Sharkie.
+ * - Consulta en tiempo real medios especializados en español (HTTPS con CORS abierto,
+ *   sin clave API):
+ *   1) Xataka IA
+ *   2) WWWhatsnew IA
+ *   3) Genbeta IA
+ *   4) Applesfera IA
+ *   5) Xataka Móvil IA
+ *   6) Hipertextual (filtrado exclusivamente a noticias de IA)
+ * - Se actualiza automáticamente cada 20 minutos.
+ * - Genera automáticamente un Resumen Diario en español cada día (con historial de
+ *   7 días): usa tu clave de Groq si la tienes en Chat IA, o crea un pulso inteligente
+ *   local 100% en español sin necesidad de clave.
+ * - Incluye lectura en voz alta (🔊 Escuchar), copia rápida, filtros por tema y aviso
+ *   diario proactivo de Sharkie.
  */
 Mascota.agregarFuncion({
   nombre: "noticias",
@@ -21,13 +24,14 @@ Mascota.agregarFuncion({
     GROQ_URL: "https://api.groq.com/openai/v1/chat/completions",
     GROQ_MODELO: "openai/gpt-oss-20b",
     RSS2JSON: "https://api.rss2json.com/v1/api.json?rss_url=",
-    HN_URL: "https://hn.algolia.com/api/v1/search_by_date?query=AI&tags=story&numericFilters=points%3E20&hitsPerPage=10",
 
     FUENTES_RSS: [
-      { id: "xataka", nombre: "Xataka IA", idioma: "es", color: "#22c55e", rss: "https://www.xataka.com/tag/inteligencia-artificial/rss2.xml" },
-      { id: "genbeta", nombre: "Genbeta IA", idioma: "es", color: "#38bdf8", rss: "https://www.genbeta.com/tag/inteligencia-artificial/rss2.xml" },
-      { id: "techcrunch", nombre: "TechCrunch AI", idioma: "en", color: "#10b981", rss: "https://techcrunch.com/category/artificial-intelligence/feed/" },
-      { id: "verge", nombre: "The Verge AI", idioma: "en", color: "#f472b6", rss: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml" },
+      { id: "xataka", nombre: "Xataka IA", color: "#22c55e", soloIA: false, rss: "https://www.xataka.com/tag/inteligencia-artificial/rss2.xml" },
+      { id: "wwwhatsnew", nombre: "WWWhatsnew IA", color: "#38bdf8", soloIA: false, rss: "https://wwwhatsnew.com/category/inteligencia-artificial/feed/" },
+      { id: "genbeta", nombre: "Genbeta IA", color: "#a855f7", soloIA: false, rss: "https://www.genbeta.com/tag/inteligencia-artificial/rss2.xml" },
+      { id: "applesfera", nombre: "Applesfera IA", color: "#f472b6", soloIA: false, rss: "https://www.applesfera.com/tag/inteligencia-artificial/rss2.xml" },
+      { id: "xatakamovil", nombre: "Xataka Móvil IA", color: "#fb923c", soloIA: false, rss: "https://www.xatakamovil.com/tag/inteligencia-artificial/rss2.xml" },
+      { id: "hipertextual", nombre: "Hipertextual", color: "#facc15", soloIA: true, rss: "https://hipertextual.com/feed" },
     ],
 
     urlRss(rssUrl) {
@@ -65,12 +69,17 @@ Mascota.agregarFuncion({
       return /^https?:\/\//i.test(u);
     },
 
+    esNoticiaIA(texto) {
+      const t = String(texto || "").toLowerCase();
+      return /\b(ia|inteligencia artificial|openai|chatgpt|gpt|gemini|claude|anthropic|mistral|llama|deepseek|grok|copilot|perplexity|midjourney|sora|veo|nvidia|llm|agentes?|chatbot)\b/.test(t);
+    },
+
     clasificarTema(texto) {
       const t = String(texto || "").toLowerCase();
-      if (/\b(gpt|openai|claude|anthropic|gemini|llama|deepseek|mistral|qwen|modelo|model|llm)\b/.test(t)) return "Modelos";
-      if (/\b(agente|agent|automat|workflow|copilot|cursor|código|code|coding|program)\b/.test(t)) return "Agentes";
-      if (/\b(nvidia|chip|gpu|inversi|millon|billion|startup|mercado|acuerdo|funding|acquir)\b/.test(t)) return "Industria";
-      if (/\b(video|imagen|image|audio|voz|sora|veo|midjourney|diseñ|design|app|herramienta|tool)\b/.test(t)) return "Herramientas";
+      if (/\b(gpt|openai|chatgpt|claude|anthropic|gemini|llama|deepseek|mistral|grok|qwen|modelos?|llm)\b/.test(t)) return "Modelos";
+      if (/\b(agentes?|automat\w*|flujos?|copilot|cursor|código|program\w*|asistentes?|chatbots?)\b/.test(t)) return "Agentes";
+      if (/\b(nvidia|chips?|gpu|inversi\w*|millon\w*|empres\w*|demand\w*|ley\w*|regula\w*|mercad\w*|acuerd\w*|startups?|apple|google|meta|microsoft)\b/.test(t)) return "Industria";
+      if (/\b(videos?|vídeos?|imágen\w*|imagen\w*|audio|voz|sora|veo|midjourney|diseñ\w*|apps?|herramient\w*|funci[oó]n\w*|whatsapp)\b/.test(t)) return "Herramientas";
       return "Tendencia";
     },
 
@@ -90,12 +99,16 @@ Mascota.agregarFuncion({
     procesarRss2Json(datos, fuente) {
       if (!datos || datos.status !== "ok" || !Array.isArray(datos.items)) return [];
       const salida = [];
-      for (const it of datos.items.slice(0, 8)) {
+      for (const it of datos.items.slice(0, 10)) {
         const titulo = this.limpiarTexto(it && it.title);
         const url = String((it && it.link) || "").trim();
         if (!titulo || !this.esUrlSegura(url)) continue;
-        const fechaMs = Date.parse(String((it && it.pubDate) || "").replace(" ", "T") + "Z") || Date.parse(String((it && it.pubDate) || "")) || 0;
-        const extracto = this.limpiarTexto((it && (it.description || it.content)) || "").slice(0, 150);
+        const extracto = this.limpiarTexto((it && (it.description || it.content)) || "").slice(0, 155);
+        if (fuente.soloIA && !this.esNoticiaIA(`${titulo} ${extracto}`)) continue;
+        const fechaMs =
+          Date.parse(String((it && it.pubDate) || "").replace(" ", "T") + "Z") ||
+          Date.parse(String((it && it.pubDate) || "")) ||
+          0;
         salida.push({
           id: `${fuente.id}:${url}`,
           titulo,
@@ -103,36 +116,9 @@ Mascota.agregarFuncion({
           url,
           fuente: fuente.nombre,
           fuenteId: fuente.id,
-          idioma: fuente.idioma,
           color: fuente.color,
           tema: this.clasificarTema(`${titulo} ${extracto}`),
           fechaMs,
-          puntos: 0,
-        });
-      }
-      return salida;
-    },
-
-    procesarHackerNews(datos) {
-      if (!datos || !Array.isArray(datos.hits)) return [];
-      const salida = [];
-      for (const h of datos.hits) {
-        const titulo = this.limpiarTexto(h && h.title);
-        const url = String((h && (h.url || (h.objectID ? `https://news.ycombinator.com/item?id=${h.objectID}` : ""))) || "").trim();
-        if (!titulo || !this.esUrlSegura(url)) continue;
-        const fechaMs = h.created_at_i ? Number(h.created_at_i) * 1000 : Date.parse(String(h.created_at || "")) || 0;
-        salida.push({
-          id: `hn:${h.objectID || url}`,
-          titulo,
-          extracto: `${Number(h.points) || 0} pts · ${Number(h.num_comments) || 0} comentarios en Hacker News`,
-          url,
-          fuente: "Hacker News",
-          fuenteId: "hn",
-          idioma: "hn",
-          color: "#fb923c",
-          tema: this.clasificarTema(titulo),
-          fechaMs,
-          puntos: Number(h.points) || 0,
         });
       }
       return salida;
@@ -156,9 +142,9 @@ Mascota.agregarFuncion({
 
     filtrarNoticias(noticias, filtro = "todas") {
       const lista = Array.isArray(noticias) ? noticias : [];
-      if (filtro === "es") return lista.filter((n) => n.idioma === "es");
-      if (filtro === "en") return lista.filter((n) => n.idioma === "en");
-      if (filtro === "hn") return lista.filter((n) => n.idioma === "hn");
+      if (filtro === "Modelos" || filtro === "Agentes" || filtro === "Herramientas" || filtro === "Industria") {
+        return lista.filter((n) => n.tema === filtro);
+      }
       return lista;
     },
 
@@ -169,19 +155,23 @@ Mascota.agregarFuncion({
           fecha: fechaClave,
           modo: "local",
           titular: "Sin noticias cargadas todavía",
-          puntos: ["Pulsa actualizar para traer las últimas novedades de Inteligencia Artificial en vivo."],
+          puntos: ["Pulsa actualizar para traer las últimas novedades de Inteligencia Artificial en español."],
           total: 0,
         };
       }
-      // Prioriza 2 titulares en español + 2 globales/HN para un pulso balanceado del día
-      const es = lista.filter((n) => n.idioma === "es");
-      const otros = lista.filter((n) => n.idioma !== "es");
+      // Selecciona hasta 4 noticias variadas de distintos medios en español
       const elegidas = [];
-      for (const x of es.slice(0, 2)) elegidas.push(x);
-      for (const x of otros.slice(0, 2)) elegidas.push(x);
-      for (const x of lista) {
+      const mediosUsados = new Set();
+      for (const n of lista) {
         if (elegidas.length >= 4) break;
-        if (!elegidas.includes(x)) elegidas.push(x);
+        if (!mediosUsados.has(n.fuenteId)) {
+          mediosUsados.add(n.fuenteId);
+          elegidas.push(n);
+        }
+      }
+      for (const n of lista) {
+        if (elegidas.length >= 4) break;
+        if (!elegidas.includes(n)) elegidas.push(n);
       }
 
       const temas = {};
@@ -191,7 +181,7 @@ Mascota.agregarFuncion({
       return {
         fecha: fechaClave,
         modo: "local",
-        titular: `Pulso IA (${lista.length} noticias frescas · foco en ${topTema ? topTema[0] : "IA"})`,
+        titular: `Lo más importante hoy en IA (${lista.length} noticias · foco en ${topTema ? topTema[0] : "IA"})`,
         puntos: elegidas.map((n) => `[${n.tema}] ${n.titulo} (${n.fuente})`),
         total: lista.length,
       };
@@ -206,11 +196,11 @@ Mascota.agregarFuncion({
         {
           role: "system",
           content:
-            "Eres Sharkie, un tiburón 3D amistoso, pro y experto en tecnología. Redacta un resumen diario ultra claro en ESPAÑOL de las noticias más importantes de Inteligencia Artificial de hoy. Formato exacto: primero una línea corta con el titular general del día, y luego 4 viñetas empezando con '• ' (máximo 18 palabras por viñeta, traduciendo los titulares en inglés al español de forma natural y directa). Sin markdown pesado ni saludos largos.",
+            "Eres Sharkie, un tiburón 3D amistoso, pro y experto en tecnología. Redacta un resumen diario ultra claro 100% en ESPAÑOL con las noticias más relevantes de Inteligencia Artificial de hoy. Formato exacto: primero una línea corta con el titular general del día, y luego 4 viñetas empezando con '• ' (máximo 18 palabras por viñeta). Sin inglés innecesario, sin markdown pesado ni saludos largos.",
         },
         {
           role: "user",
-          content: `Fecha: ${fechaClave}\nNoticias en vivo de IA:\n${muestra}`,
+          content: `Fecha: ${fechaClave}\nNoticias de IA en español:\n${muestra}`,
         },
       ];
     },
@@ -253,8 +243,9 @@ Mascota.agregarFuncion({
   },
 
   iniciar(M, reglas) {
-    const cache = M.leer("noticias-ia-cache", null) || {};
-    const historialGuardado = M.leer("noticias-ia-historial", []);
+    // Clave v2-es para no arrastrar titulares viejos en inglés desde caché
+    const cache = M.leer("noticias-ia-es-cache", null) || {};
+    const historialGuardado = M.leer("noticias-ia-es-historial", []);
     const estado = {
       noticias: Array.isArray(cache.noticias) ? cache.noticias : [],
       actualizado: Number(cache.actualizado) || 0,
@@ -304,7 +295,6 @@ Mascota.agregarFuncion({
       .ni-acciones-top { display: flex; align-items: center; gap: 5px; }
       .ni-acciones-top button { padding: 4px 8px !important; font-size: 0.72rem; font-weight: 700; }
 
-      /* Tarjeta Hero: Resumen Diario IA */
       .ni-resumen {
         position: relative; overflow: hidden; border-radius: 18px;
         padding: 12px 13px;
@@ -355,19 +345,17 @@ Mascota.agregarFuncion({
         flex: 1 1 auto; font-size: 0.72rem; font-weight: 700; padding: 5px 8px !important;
       }
 
-      /* Filtros */
       .ni-filtros {
         display: flex; gap: 5px; flex-wrap: wrap;
       }
       .ni-filtros button {
-        flex: 1 1 auto; font-size: 0.72rem; font-weight: 700; padding: 5px 7px !important;
+        flex: 1 1 auto; font-size: 0.71rem; font-weight: 700; padding: 5px 6px !important;
       }
       .ni-filtros button.activo {
         background: rgba(168, 85, 247, 0.25) !important;
         border-color: rgba(168, 85, 247, 0.6) !important;
       }
 
-      /* Lista de noticias en vivo */
       .ni-lista {
         display: flex; flex-direction: column; gap: 7px;
         max-height: 255px; overflow-y: auto; padding-right: 2px;
@@ -409,7 +397,6 @@ Mascota.agregarFuncion({
         display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
       }
 
-      /* Historial de resúmenes */
       .ni-hist-card {
         border-radius: 14px; padding: 9px 11px;
         background: rgba(127, 145, 165, 0.1);
@@ -435,7 +422,7 @@ Mascota.agregarFuncion({
     // 1. Barra superior
     const top = crear("div", { className: "ni-top" });
     const vivo = crear("span", { className: "ni-vivo" });
-    vivo.append(crear("span", { className: "ni-radar" }), crear("span", { textContent: "EN VIVO · 5 fuentes IA" }));
+    vivo.append(crear("span", { className: "ni-radar" }), crear("span", { textContent: "EN VIVO · En español" }));
     const accionesTop = crear("div", { className: "ni-acciones-top" });
     const horaAct = crear("span", { textContent: "…" });
     const btnSync = crear("button", { type: "button", textContent: "↻" });
@@ -452,20 +439,20 @@ Mascota.agregarFuncion({
     const resTitular = crear("div", { className: "ni-res-titular", textContent: "Preparando resumen diario de IA…" });
     const resLista = crear("ul", { className: "ni-res-lista" });
     const resPie = crear("div", { className: "ni-res-pie" });
-    const btnRegen = crear("button", { type: "button", textContent: "✨ Resumir con IA" });
+    const btnRegen = crear("button", { type: "button", textContent: "✨ Nuevo resumen" });
     const btnHablar = crear("button", { type: "button", textContent: "🔊 Escuchar" });
     const btnCopiar = crear("button", { type: "button", textContent: "📋 Copiar" });
     resPie.append(btnRegen, btnHablar, btnCopiar);
     cajaResumen.append(resCab, resTitular, resLista, resPie);
 
-    // 3. Filtros + Historial
+    // 3. Filtros por tema + Historial (100% en español)
     const filtros = crear("div", { className: "ni-filtros" });
     const btnTodas = crear("button", { type: "button", textContent: "Todas" });
-    const btnEs = crear("button", { type: "button", textContent: "🇪🇸 Español" });
-    const btnEn = crear("button", { type: "button", textContent: "🌎 Global" });
-    const btnHn = crear("button", { type: "button", textContent: "🔥 Tech" });
+    const btnMod = crear("button", { type: "button", textContent: "🧠 Modelos" });
+    const btnAg = crear("button", { type: "button", textContent: "⚡ Agentes" });
+    const btnInd = crear("button", { type: "button", textContent: "🏢 Industria" });
     const btnHist = crear("button", { type: "button", textContent: "📅 Días" });
-    filtros.append(btnTodas, btnEs, btnEn, btnHn, btnHist);
+    filtros.append(btnTodas, btnMod, btnAg, btnInd, btnHist);
 
     // 4. Lista dinámica
     const listaEl = crear("div", { className: "ni-lista" });
@@ -479,8 +466,8 @@ Mascota.agregarFuncion({
     panel.cuerpo.append(top, cajaResumen, filtros, listaEl, filaHora);
 
     const botonBarra = M.boton({
-      etiqueta: "📰 IA News",
-      titulo: "Noticias de IA en vivo y resumen diario automático",
+      etiqueta: "📰 Noticias IA",
+      titulo: "Noticias de IA en vivo en español y resumen diario automático",
       alPulsar() {
         const abriendo = raizPanel ? raizPanel.hidden : true;
         panel.alternar();
@@ -508,11 +495,11 @@ Mascota.agregarFuncion({
       const hoy = reglas.claveDia();
       const hayNuevoHoy = estado.resumenHoy && estado.resumenHoy.fecha === hoy && estado.ultimoDiaLeido !== hoy;
       if (hayNuevoHoy) {
-        botonBarra.textContent = "📰 IA News (HOY)";
+        botonBarra.textContent = "📰 Noticias IA (HOY)";
       } else if (estado.noticias.length) {
-        botonBarra.textContent = `📰 IA News (${estado.noticias.length})`;
+        botonBarra.textContent = `📰 Noticias IA (${estado.noticias.length})`;
       } else {
-        botonBarra.textContent = "📰 IA News";
+        botonBarra.textContent = "📰 Noticias IA";
       }
     }
 
@@ -522,30 +509,30 @@ Mascota.agregarFuncion({
       resFecha.textContent = (r && r.fecha) || hoy;
       if (estado.generandoResumen) {
         resBadge.textContent = "🤖 Redactando…";
-        resTitular.textContent = "Sharkie está resumiendo las noticias IA de hoy…";
+        resTitular.textContent = "Sharkie está resumiendo las noticias de IA de hoy…";
         resLista.replaceChildren();
         return;
       }
       if (!r) {
         resBadge.textContent = "✨ Resumen del día";
-        resTitular.textContent = "Consultando titulares de IA en vivo…";
+        resTitular.textContent = "Consultando titulares de IA en español…";
         resLista.replaceChildren();
         return;
       }
-      resBadge.textContent = r.modo === "groq" ? "🤖 Resumen Groq IA" : "⚡ Pulso IA del día";
+      resBadge.textContent = r.modo === "groq" ? "🤖 Resumen Groq IA" : "⚡ Resumen del día";
       resTitular.textContent = r.titular;
       resLista.replaceChildren();
       for (const p of r.puntos || []) {
         resLista.append(crear("li", { textContent: p }));
       }
-      btnRegen.textContent = leerClaveGroq() ? "✨ Resumir con Groq" : "↻ Nuevo pulso";
+      btnRegen.textContent = leerClaveGroq() ? "✨ Resumir con Groq" : "↻ Actualizar";
     }
 
     function pintarLista() {
       btnTodas.classList.toggle("activo", !estado.viendoHistorial && estado.filtro === "todas");
-      btnEs.classList.toggle("activo", !estado.viendoHistorial && estado.filtro === "es");
-      btnEn.classList.toggle("activo", !estado.viendoHistorial && estado.filtro === "en");
-      btnHn.classList.toggle("activo", !estado.viendoHistorial && estado.filtro === "hn");
+      btnMod.classList.toggle("activo", !estado.viendoHistorial && estado.filtro === "Modelos");
+      btnAg.classList.toggle("activo", !estado.viendoHistorial && estado.filtro === "Agentes");
+      btnInd.classList.toggle("activo", !estado.viendoHistorial && estado.filtro === "Industria");
       btnHist.classList.toggle("activo", estado.viendoHistorial);
 
       listaEl.replaceChildren();
@@ -560,7 +547,7 @@ Mascota.agregarFuncion({
           const cab = crear("div", { className: "ni-res-cab" });
           cab.append(
             crear("span", { className: "ni-res-badge", textContent: h.fecha }),
-            crear("span", { className: "ni-res-fecha", textContent: h.modo === "groq" ? "Groq IA" : "Pulso rápido" })
+            crear("span", { className: "ni-res-fecha", textContent: h.modo === "groq" ? "Groq IA" : "Resumen rápido" })
           );
           const tit = crear("div", { className: "ni-res-titular", textContent: h.titular });
           const ul = crear("ul", { className: "ni-res-lista" });
@@ -575,7 +562,7 @@ Mascota.agregarFuncion({
       if (!filtradas.length) {
         listaEl.append(crear("p", {
           className: "nota",
-          textContent: estado.cargando ? "Cargando noticias de IA en vivo…" : estado.error || "No hay noticias en este filtro ahora.",
+          textContent: estado.cargando ? "Cargando noticias de IA en español…" : estado.error || "No hay noticias en esa categoría ahora.",
         }));
         return;
       }
@@ -633,12 +620,10 @@ Mascota.agregarFuncion({
       if (!estado.noticias.length) return;
       const clave = leerClaveGroq();
 
-      // Si ya tenemos resumen Groq de hoy y no pidieron regenerar manualmente, lo conservamos
       if (!forzarGroq && estado.resumenHoy && estado.resumenHoy.fecha === hoy && estado.resumenHoy.modo === "groq") {
         return;
       }
 
-      // Siempre garantizamos primero un pulso local inmediato
       if (!estado.resumenHoy || estado.resumenHoy.fecha !== hoy) {
         estado.resumenHoy = reglas.resumenLocalDiario(estado.noticias, hoy);
         estado.historial = reglas.guardarEnHistorial(estado.historial, estado.resumenHoy);
@@ -671,7 +656,7 @@ Mascota.agregarFuncion({
             }
           }
         } catch {
-          // Mantiene el pulso local sin romper nada
+          // Conserva el resumen local en español
         } finally {
           estado.generandoResumen = false;
         }
@@ -680,12 +665,12 @@ Mascota.agregarFuncion({
         estado.historial = reglas.guardarEnHistorial(estado.historial, estado.resumenHoy);
       }
 
-      M.guardar("noticias-ia-cache", {
+      M.guardar("noticias-ia-es-cache", {
         noticias: estado.noticias,
         actualizado: estado.actualizado,
         resumenHoy: estado.resumenHoy,
       });
-      M.guardar("noticias-ia-historial", estado.historial);
+      M.guardar("noticias-ia-es-historial", estado.historial);
       pintarResumen();
       actualizarBadgeBoton();
     }
@@ -715,16 +700,11 @@ Mascota.agregarFuncion({
       pintarHoraActualizacion();
 
       try {
-        const promesas = [
-          ...reglas.FUENTES_RSS.map((f) =>
-            fetchJson(reglas.urlRss(f.rss))
-              .then((d) => reglas.procesarRss2Json(d, f))
-              .catch(() => [])
-          ),
-          fetchJson(reglas.HN_URL)
-            .then((d) => reglas.procesarHackerNews(d))
-            .catch(() => []),
-        ];
+        const promesas = reglas.FUENTES_RSS.map((f) =>
+          fetchJson(reglas.urlRss(f.rss))
+            .then((d) => reglas.procesarRss2Json(d, f))
+            .catch(() => [])
+        );
 
         const resultados = await Promise.all(promesas);
         const combinadas = reglas.combinarYOrdenar(resultados, 24);
@@ -735,7 +715,7 @@ Mascota.agregarFuncion({
           await generarResumenDiario(false);
           revisarAvisoDiario();
           if (manual) {
-            M.decir(`📰 ¡Noticias de IA al día! Traje ${combinadas.length} novedades frescas.`, 4200);
+            M.decir(`📰 ¡Noticias de IA al día! Traje ${combinadas.length} novedades en español.`, 4200);
             M.emitir("pose:mostrar", { id: "ia", ms: 3200 });
           }
         } else if (!estado.noticias.length) {
@@ -799,9 +779,9 @@ Mascota.agregarFuncion({
     });
 
     btnTodas.addEventListener("click", () => { estado.viendoHistorial = false; estado.filtro = "todas"; pintarLista(); });
-    btnEs.addEventListener("click", () => { estado.viendoHistorial = false; estado.filtro = "es"; pintarLista(); });
-    btnEn.addEventListener("click", () => { estado.viendoHistorial = false; estado.filtro = "en"; pintarLista(); });
-    btnHn.addEventListener("click", () => { estado.viendoHistorial = false; estado.filtro = "hn"; pintarLista(); });
+    btnMod.addEventListener("click", () => { estado.viendoHistorial = false; estado.filtro = "Modelos"; pintarLista(); });
+    btnAg.addEventListener("click", () => { estado.viendoHistorial = false; estado.filtro = "Agentes"; pintarLista(); });
+    btnInd.addEventListener("click", () => { estado.viendoHistorial = false; estado.filtro = "Industria"; pintarLista(); });
     btnHist.addEventListener("click", () => { estado.viendoHistorial = !estado.viendoHistorial; pintarLista(); });
 
     inputHora.addEventListener("change", () => {
@@ -810,7 +790,6 @@ Mascota.agregarFuncion({
       M.decir(`¡Anotado! Te avisaré tu resumen diario de IA desde las ${estado.horaResumen}.`, 3800);
     });
 
-    // Pintado inicial inmediato desde caché + actualización en vivo cada 20 minutos
     pintarHoraActualizacion();
     pintarResumen();
     pintarLista();

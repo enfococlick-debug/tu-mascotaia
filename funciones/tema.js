@@ -824,7 +824,7 @@ Mascota.agregarFuncion({
       if (/Recetas/i.test(t)) return { ico: "recetas", lbl: "Recetas", color: "#a3e635", badge };
       if (/Divisas/i.test(t)) return { ico: "divisas", lbl: "Divisas", color: "#10b981", badge };
       if (/Mercados/i.test(t)) return { ico: "mercados", lbl: "Mercados", color: "#f59e0b", badge };
-      if (/IA News|Noticias/i.test(t)) return { ico: "noticias", lbl: "IA News", color: "#a855f7", badge };
+      if (/IA News|Noticias/i.test(t)) return { ico: "noticias", lbl: "Noticias IA", color: "#a855f7", badge };
       if (/Calma/i.test(t)) return { ico: "calma", lbl: "Calma", color: "#2dd4bf", badge };
       if (/Premiar/i.test(t)) return { ico: "premiar", lbl: "Premiar", color: "#fbbf24", badge };
       if (/Cita ahora/i.test(t)) return { ico: "agenda", lbl: "¡Cita!", color: "#f87171", badge: "!", cat: "alerta" };
